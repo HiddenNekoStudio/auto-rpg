@@ -6,20 +6,17 @@ handlers/quests.py — обработчики квестов
 """
 import asyncio
 import logging
-import random
 import time
-from datetime import datetime
-import datetime as datetime_module
-from typing import Optional
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import CommandHandler, CallbackQueryHandler, ContextTypes
 
-from db import Player, PlayerQuest
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import CallbackQueryHandler, CommandHandler
+
 import config as cfg
-from data.locations import find_location, format_location
 from core.telegram_utils import safe_edit
-from ui.icons import SEP, QUEST_CAT
+from data.locations import find_location
+from db import Player, PlayerQuest
 from ui.bars import quest_bar
+from ui.icons import QUEST_CAT, SEP
 
 _offer_messages: dict[str, tuple[int, int]] = {}
 
@@ -62,7 +59,7 @@ async def get_player_quests(player) -> list:
         return []
 
 
-async def get_player_locked_quest(player) -> Optional[PlayerQuest]:
+async def get_player_locked_quest(player) -> PlayerQuest | None:
     """Получить активный квест с блокировкой локации."""
     try:
         return await PlayerQuest.objects.filter(
@@ -273,9 +270,9 @@ QUEST_LOCATION_COOLDOWN = 180
 
 async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int = 0):
     """Предложить квест игроку - создаёт и отправляет уведомление"""
-    from data.quests import generate_quest
     from data.quest_config import get_max_slots_for_player
-    from game.quests import get_quest_slots_available, can_offer_new_quests
+    from data.quests import generate_quest
+    from game.quests import can_offer_new_quests, get_quest_slots_available
     
     player_lang = player.lang or "ru"
     
@@ -315,7 +312,7 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
     
     target_id = quest_data.get("target_id", "")
     if target_id != "*":
-        for attempt in range(5):
+        for _ in range(5):
             recent_quests = await PlayerQuest.objects.filter(
                 player_uid=player.uid,
                 target_id=target_id,
@@ -400,7 +397,7 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
             reply_markup=keyboard
         )
         _offer_messages[quest.quest_key] = (player.uid, msg.message_id)
-        asyncio.create_task(_auto_expire_offer(bot, quest.quest_key, player.uid, msg.message_id))
+        asyncio.create_task(_auto_expire_offer(bot, quest.quest_key, player.uid, msg.message_id))  # noqa: RUF006 — fire-and-forget
     
     return quest
 
@@ -465,7 +462,7 @@ async def check_location_quests(bot, player):
     await offer_quest(bot, player, quest_type="explore", location=loc)
 
 
-def find_location_by_id(loc_id: str) -> Optional[dict]:
+def find_location_by_id(loc_id: str) -> dict | None:
     """Найти локацию по ID."""
     from data.locations import load_locations
     locations = load_locations()
@@ -500,9 +497,9 @@ async def schedule_auto_accept(player_uid: int, quest_key: str, mode: str, bot):
     await player.update(_columns=["onquest"])
     
     if mode == "notify":
+        from bot import send_to_players
         from data.quest_config import calculate_rewards
         from i18n import t
-        from bot import send_to_players
         
         xp, gold = calculate_rewards(quest.quest_type, player.level)
         lang = player.lang or "ru"
@@ -730,8 +727,7 @@ async def take_quest_callback(update, context):
     quest_take_type = parts[2]
 
     from data.quests import generate_quest
-    from data.quest_config import get_max_slots_for_player
-    from game.quests import get_quest_slots_available, can_offer_new_quests
+    from game.quests import can_offer_new_quests
 
     if not await can_offer_new_quests(player):
         await safe_edit(query, "❌ Нет свободных слотов для квестов" if lang != "en" else "❌ No free quest slots")

@@ -8,7 +8,7 @@ game/stats.py — Основные характеристики STR/CON/DEX/INT/
 DEX, WIS и CHA пока только копятся (задел под будущие механики).
 """
 import random
-from typing import Mapping
+from collections.abc import Mapping
 
 PRIME_STATS: tuple[str, ...] = ("str", "con", "dex", "int", "wis", "cha")
 BASE_STAT = 10

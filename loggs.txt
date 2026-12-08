@@ -1,0 +1,453 @@
+hysteria_vpn   | 2026-12-08T19:42:49Z	[34mINFO[0m	client mode
+hysteria_vpn   | 2026-12-08T19:42:49Z	[34mINFO[0m	connected to server	{"addr": "198.18.0.68:443", "udpEnabled": true, "tx": 0, "ech": false, "count": 1}
+vpn_monitor    | 2026-12-08 19:42:50,919 [INFO] Loaded 4 servers
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] ==================================================
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] VPN Monitor v5 started
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] Container: hysteria_vpn
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] Server: hs.click-net.one
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] Interval: 30s | Grace: 20s | Cooldown: 120s | Max restarts: 3
+vpn_monitor    | 2026-12-08 19:42:50,921 [INFO] --- Check #1 ---
+vpn_monitor    | 2026-12-08 19:42:50,940 [INFO] Container: running
+vpn_monitor    | 2026-12-08 19:42:50,940 [INFO] Grace period (20s left)
+vpn_monitor    | 2026-12-08 19:43:20,974 [INFO] --- Check #2 ---
+vpn_monitor    | 2026-12-08 19:43:21,012 [INFO] Container: running
+vpn_monitor    | 2026-12-08 19:43:22,030 [INFO] SOCKS5 hysteria_vpn:1080 OK
+tg_autorpg     | Starting Telegram AutoRPG...
+tg_autorpg     | DB Type: postgresql+asyncpg
+tg_autorpg     | Redis: false
+tg_autorpg     | 2026-12-08 19:42:55,478 - config - WARNING - No .env file found, using environment variables only
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.schemas
+tg_autorpg_db  | 
+tg_autorpg_db  | PostgreSQL Database directory appears to contain a database; Skipping initialization
+tg_autorpg_db  | 
+tg_autorpg_db  | 2026-12-08 19:42:49.369 UTC [1] LOG:  starting PostgreSQL 16.15 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+tg_autorpg_db  | 2026-12-08 19:42:49.369 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+tg_autorpg_db  | 2026-12-08 19:42:49.369 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+tg_autorpg_db  | 2026-12-08 19:42:49.371 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+tg_autorpg_db  | 2026-12-08 19:42:49.374 UTC [29] LOG:  database system was shut down at 2026-12-08 18:03:36 UTC
+tg_autorpg_db  | 2026-12-08 19:42:49.382 UTC [1] LOG:  database system is ready to accept connections
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.tables
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.types
+vpn_monitor    | 2026-12-08 19:43:22,030 [INFO] HTTP hysteria_vpn:8080 OK
+vpn_monitor    | 2026-12-08 19:43:22,030 [INFO] VPN healthy (server OK + proxy OK)
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.constraints
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.defaults
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.comments
+tg_autorpg     | 2026-12-08 19:42:55,829 - alembic.runtime.plugins - INFO - setup plugin alembic.ext.checkconstraint_byname
+tg_autorpg     | 2026-12-08 19:42:55,876 - alembic.runtime.migration - INFO - Context impl PostgresqlImpl.
+hysteria_vpn   | 2026-12-08T19:42:49Z	[34mINFO[0m	HTTP proxy server listening	{"addr": ":8080"}
+hysteria_vpn   | 2026-12-08T19:42:49Z	[34mINFO[0m	SOCKS5 server listening	{"addr": ":1080"}
+tg_autorpg     | 2026-12-08 19:42:55,876 - alembic.runtime.migration - INFO - Will assume transactional DDL.
+tg_autorpg     | 2026-12-08 19:42:55,883 - root - INFO - Alembic migrations applied successfully
+tg_autorpg     | 2026-12-08 19:42:56,451 - plugins.registry - INFO - Plugin registered: monster_encounters
+tg_autorpg     | 2026-12-08 19:42:56,454 - plugins.registry - INFO - Plugin registered: passive_skills
+tg_autorpg     | 2026-12-08 19:42:56,548 - root - INFO - Используется прокси: установлен
+tg_autorpg     | 2026-12-08 19:42:56,562 - core.shutdown - INFO - Graceful shutdown registered for SIGTERM/SIGINT
+tg_autorpg     | 2026-12-08 19:42:56,633 - root - INFO - Boss handlers registered
+tg_autorpg     | 2026-12-08 19:42:56,633 - root - INFO - Quest handlers registered
+vpn_monitor    | 2026-12-08 19:43:52,061 [INFO] --- Check #3 ---
+vpn_monitor    | 2026-12-08 19:43:52,098 [INFO] Container: running
+vpn_monitor    | 2026-12-08 19:43:53,111 [INFO] SOCKS5 hysteria_vpn:1080 OK
+vpn_monitor    | 2026-12-08 19:43:53,111 [INFO] HTTP hysteria_vpn:8080 OK
+vpn_monitor    | 2026-12-08 19:43:53,111 [INFO] VPN healthy (server OK + proxy OK)
+tg_autorpg     | 2026-12-08 19:42:56,668 - root - INFO - Запуск AutoRPG v3.0.0-beta1
+tg_autorpg     | 2026-12-08 19:43:02,039 - telegram.ext - ERROR - Network Retry Loop (Bootstrap Initialize Application): Timed out: Timed out. Failed run number 0 of 0. Aborting.
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+tg_autorpg     |     yield
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+tg_autorpg     |     resp = await self._pool.handle_async_request(req)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hysteria_vpn   | 2026-12-08T19:42:50Z	[34mINFO[0m	update available	{"version": "v2.14.0", "url": "https://github.com/apernet/hysteria/releases", "urgent": false}
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+tg_autorpg     |     raise exc from None
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+tg_autorpg     |     response = await connection.handle_async_request(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/socks_proxy.py", line 299, in handle_async_request
+tg_autorpg     |     return await self._connection.handle_async_request(request)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 136, in handle_async_request
+tg_autorpg     |     raise exc
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 106, in handle_async_request
+tg_autorpg     |     ) = await self._receive_response_headers(**kwargs)
+tg_autorpg     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 177, in _receive_response_headers
+tg_autorpg     |     event = await self._receive_event(timeout=timeout)
+tg_autorpg     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 217, in _receive_event
+tg_autorpg     |     data = await self._network_stream.read(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 32, in read
+tg_autorpg     |     with map_exceptions(exc_map):
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+tg_autorpg     |     raise to_exc(exc) from exc
+tg_autorpg     | httpcore.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 279, in do_request
+tg_autorpg     |     res = await self._client.request(
+tg_autorpg     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+tg_autorpg     |     return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+tg_autorpg     |     response = await self._send_handling_auth(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+tg_autorpg     |     response = await self._send_handling_redirects(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+tg_autorpg     |     response = await self._send_single_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+tg_autorpg     |     response = await transport.handle_async_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 393, in handle_async_request
+tg_autorpg     |     with map_httpcore_exceptions():
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+tg_autorpg     |     raise mapped_exc(message) from exc
+tg_autorpg     | httpx.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 161, in network_retry_loop
+tg_autorpg     |     await do_action()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 136, in do_action
+tg_autorpg     |     await action_cb()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 489, in initialize
+tg_autorpg     |     await self.bot.initialize()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 324, in initialize
+tg_autorpg     |     await super().initialize()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 865, in initialize
+tg_autorpg     |     await self.get_me()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 2040, in get_me
+tg_autorpg     |     return await super().get_me(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 1005, in get_me
+tg_autorpg     |     result = await self._post(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 712, in _post
+tg_autorpg     |     return await self._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 378, in _do_post
+tg_autorpg     |     return await super()._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 741, in _do_post
+tg_autorpg     |     result = await request.post(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 198, in post
+tg_autorpg     |     result = await self._request_wrapper(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 305, in _request_wrapper
+tg_autorpg     |     code, payload = await self.do_request(
+tg_autorpg     |                     ^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 296, in do_request
+tg_autorpg     |     raise TimedOut from err
+tg_autorpg     | telegram.error.TimedOut: Timed out
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+tg_autorpg     |     yield
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+tg_autorpg     |     resp = await self._pool.handle_async_request(req)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+tg_autorpg     |     raise exc from None
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+tg_autorpg     |     response = await connection.handle_async_request(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/socks_proxy.py", line 299, in handle_async_request
+tg_autorpg     |     return await self._connection.handle_async_request(request)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 136, in handle_async_request
+tg_autorpg     |     raise exc
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 106, in handle_async_request
+tg_autorpg     |     ) = await self._receive_response_headers(**kwargs)
+tg_autorpg     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 177, in _receive_response_headers
+tg_autorpg     |     event = await self._receive_event(timeout=timeout)
+tg_autorpg     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 217, in _receive_event
+tg_autorpg     |     data = await self._network_stream.read(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 32, in read
+tg_autorpg     |     with map_exceptions(exc_map):
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+tg_autorpg     |     raise to_exc(exc) from exc
+tg_autorpg     | httpcore.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 279, in do_request
+tg_autorpg     |     res = await self._client.request(
+tg_autorpg     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+tg_autorpg     |     return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+tg_autorpg     |     response = await self._send_handling_auth(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+tg_autorpg     |     response = await self._send_handling_redirects(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+tg_autorpg     |     response = await self._send_single_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+tg_autorpg     |     response = await transport.handle_async_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 393, in handle_async_request
+tg_autorpg     |     with map_httpcore_exceptions():
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+tg_autorpg     |     raise mapped_exc(message) from exc
+tg_autorpg     | httpx.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/app/src/bot.py", line 358, in <module>
+tg_autorpg     |     main()
+tg_autorpg     |   File "/app/src/bot.py", line 353, in main
+tg_autorpg     |     app.run_polling(drop_pending_updates=True)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 839, in run_polling
+tg_autorpg     |     return self.__run(
+tg_autorpg     |            ^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 1054, in __run
+tg_autorpg     |     loop.run_until_complete(self._bootstrap_initialize(max_retries=bootstrap_retries))
+tg_autorpg     |   File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+tg_autorpg     |     return future.result()
+tg_autorpg     |            ^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 1014, in _bootstrap_initialize
+tg_autorpg     |     await network_retry_loop(
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 161, in network_retry_loop
+tg_autorpg     |     await do_action()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 136, in do_action
+tg_autorpg     |     await action_cb()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 489, in initialize
+tg_autorpg     |     await self.bot.initialize()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 324, in initialize
+tg_autorpg     |     await super().initialize()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 865, in initialize
+tg_autorpg     |     await self.get_me()
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 2040, in get_me
+tg_autorpg     |     return await super().get_me(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 1005, in get_me
+tg_autorpg     |     result = await self._post(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 712, in _post
+tg_autorpg     |     return await self._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 378, in _do_post
+tg_autorpg     |     return await super()._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 741, in _do_post
+tg_autorpg     |     result = await request.post(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 198, in post
+tg_autorpg     |     result = await self._request_wrapper(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 305, in _request_wrapper
+tg_autorpg     |     code, payload = await self.do_request(
+tg_autorpg     |                     ^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 296, in do_request
+tg_autorpg     |     raise TimedOut from err
+tg_autorpg     | telegram.error.TimedOut: Timed out
+tg_autorpg     | Starting Telegram AutoRPG...
+tg_autorpg     | DB Type: postgresql+asyncpg
+tg_autorpg     | Redis: false
+tg_autorpg     | 2026-12-08 19:43:02,805 - config - WARNING - No .env file found, using environment variables only
+tg_autorpg     | 2026-12-08 19:43:02,999 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.schemas
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.tables
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.types
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.constraints
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.defaults
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.comments
+tg_autorpg     | 2026-12-08 19:43:03,000 - alembic.runtime.plugins - INFO - setup plugin alembic.ext.checkconstraint_byname
+tg_autorpg     | 2026-12-08 19:43:03,080 - alembic.runtime.migration - INFO - Context impl PostgresqlImpl.
+tg_autorpg     | 2026-12-08 19:43:03,080 - alembic.runtime.migration - INFO - Will assume transactional DDL.
+tg_autorpg     | 2026-12-08 19:43:03,090 - root - INFO - Alembic migrations applied successfully
+tg_autorpg     | 2026-12-08 19:43:03,516 - plugins.registry - INFO - Plugin registered: monster_encounters
+tg_autorpg     | 2026-12-08 19:43:03,519 - plugins.registry - INFO - Plugin registered: passive_skills
+tg_autorpg     | 2026-12-08 19:43:03,598 - root - INFO - Используется прокси: установлен
+tg_autorpg     | 2026-12-08 19:43:03,612 - core.shutdown - INFO - Graceful shutdown registered for SIGTERM/SIGINT
+tg_autorpg     | 2026-12-08 19:43:03,686 - root - INFO - Boss handlers registered
+tg_autorpg     | 2026-12-08 19:43:03,686 - root - INFO - Quest handlers registered
+tg_autorpg     | 2026-12-08 19:43:03,715 - root - INFO - Запуск AutoRPG v3.0.0-beta1
+tg_autorpg     | 2026-12-08 19:43:04,154 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getMe "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:04,578 - databases - INFO - Connected to database postgresql+asyncpg://autorpg:********@postgres:5432/autorpg
+tg_autorpg     | 2026-12-08 19:43:09,624 - databases - INFO - Disconnected from database postgresql+asyncpg://autorpg:********@postgres:5432/autorpg
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+tg_autorpg     |     yield
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+tg_autorpg     |     resp = await self._pool.handle_async_request(req)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+tg_autorpg     |     raise exc from None
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+tg_autorpg     |     response = await connection.handle_async_request(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/socks_proxy.py", line 299, in handle_async_request
+tg_autorpg     |     return await self._connection.handle_async_request(request)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 136, in handle_async_request
+tg_autorpg     |     raise exc
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 106, in handle_async_request
+tg_autorpg     |     ) = await self._receive_response_headers(**kwargs)
+tg_autorpg     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 177, in _receive_response_headers
+tg_autorpg     |     event = await self._receive_event(timeout=timeout)
+tg_autorpg     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_async/http11.py", line 217, in _receive_event
+tg_autorpg     |     data = await self._network_stream.read(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 32, in read
+tg_autorpg     |     with map_exceptions(exc_map):
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+tg_autorpg     |     raise to_exc(exc) from exc
+tg_autorpg     | httpcore.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 279, in do_request
+tg_autorpg     |     res = await self._client.request(
+tg_autorpg     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+tg_autorpg     |     return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+tg_autorpg     |     response = await self._send_handling_auth(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+tg_autorpg     |     response = await self._send_handling_redirects(
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+tg_autorpg     |     response = await self._send_single_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+tg_autorpg     |     response = await transport.handle_async_request(request)
+tg_autorpg     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 393, in handle_async_request
+tg_autorpg     |     with map_httpcore_exceptions():
+tg_autorpg     |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+tg_autorpg     |     self.gen.throw(value)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+tg_autorpg     |     raise mapped_exc(message) from exc
+tg_autorpg     | httpx.ReadTimeout
+tg_autorpg     | 
+tg_autorpg     | The above exception was the direct cause of the following exception:
+tg_autorpg     | 
+tg_autorpg     | Traceback (most recent call last):
+tg_autorpg     |   File "/app/src/bot.py", line 358, in <module>
+tg_autorpg     |     main()
+tg_autorpg     |   File "/app/src/bot.py", line 353, in main
+tg_autorpg     |     app.run_polling(drop_pending_updates=True)
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 839, in run_polling
+tg_autorpg     |     return self.__run(
+tg_autorpg     |            ^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_application.py", line 1056, in __run
+tg_autorpg     |     loop.run_until_complete(self.post_init(self))
+tg_autorpg     |   File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+tg_autorpg     |     return future.result()
+tg_autorpg     |            ^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/app/src/bot.py", line 157, in post_init
+tg_autorpg     |     await app.bot.set_my_commands([
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 3875, in set_my_commands
+tg_autorpg     |     return await super().set_my_commands(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 8130, in set_my_commands
+tg_autorpg     |     return await self._post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 712, in _post
+tg_autorpg     |     return await self._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 378, in _do_post
+tg_autorpg     |     return await super()._do_post(
+tg_autorpg     |            ^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/_bot.py", line 741, in _do_post
+tg_autorpg     |     result = await request.post(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 198, in post
+tg_autorpg     |     result = await self._request_wrapper(
+tg_autorpg     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 305, in _request_wrapper
+tg_autorpg     |     code, payload = await self.do_request(
+tg_autorpg     |                     ^^^^^^^^^^^^^^^^^^^^^^
+tg_autorpg     |   File "/usr/local/lib/python3.12/site-packages/telegram/request/_httpxrequest.py", line 296, in do_request
+tg_autorpg     |     raise TimedOut from err
+tg_autorpg     | telegram.error.TimedOut: Timed out
+tg_autorpg     | Starting Telegram AutoRPG...
+tg_autorpg     | DB Type: postgresql+asyncpg
+tg_autorpg     | Redis: false
+tg_autorpg     | 2026-12-08 19:43:10,372 - config - WARNING - No .env file found, using environment variables only
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.schemas
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.tables
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.types
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.constraints
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.defaults
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.autogenerate.comments
+tg_autorpg     | 2026-12-08 19:43:10,512 - alembic.runtime.plugins - INFO - setup plugin alembic.ext.checkconstraint_byname
+tg_autorpg     | 2026-12-08 19:43:10,587 - alembic.runtime.migration - INFO - Context impl PostgresqlImpl.
+tg_autorpg     | 2026-12-08 19:43:10,587 - alembic.runtime.migration - INFO - Will assume transactional DDL.
+tg_autorpg     | 2026-12-08 19:43:10,596 - root - INFO - Alembic migrations applied successfully
+tg_autorpg     | 2026-12-08 19:43:10,977 - plugins.registry - INFO - Plugin registered: monster_encounters
+tg_autorpg     | 2026-12-08 19:43:10,980 - plugins.registry - INFO - Plugin registered: passive_skills
+tg_autorpg     | 2026-12-08 19:43:11,005 - root - INFO - Используется прокси: установлен
+tg_autorpg     | 2026-12-08 19:43:11,068 - core.shutdown - INFO - Graceful shutdown registered for SIGTERM/SIGINT
+tg_autorpg     | 2026-12-08 19:43:11,079 - root - INFO - Boss handlers registered
+tg_autorpg     | 2026-12-08 19:43:11,079 - root - INFO - Quest handlers registered
+tg_autorpg     | 2026-12-08 19:43:11,107 - root - INFO - Запуск AutoRPG v3.0.0-beta1
+tg_autorpg     | 2026-12-08 19:43:11,477 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getMe "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:11,898 - databases - INFO - Connected to database postgresql+asyncpg://autorpg:********@postgres:5432/autorpg
+tg_autorpg     | 2026-12-08 19:43:12,020 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/setMyCommands "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:12,148 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/setMyCommands "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:12,161 - health - INFO - API monitor routes mounted
+tg_autorpg     | 2026-12-08 19:43:12,162 - health - INFO - HTTP server started on port 8081
+tg_autorpg     | 2026-12-08 19:43:12,163 - services.event_handlers - INFO - Event handlers initialized
+tg_autorpg     | 2026-12-08 19:43:12,163 - plugins.monsters - INFO - MonsterEncounters plugin loaded (v3)
+tg_autorpg     | 2026-12-08 19:43:12,164 - plugins.registry - INFO - Plugin loaded: monster_encounters v1.0.0
+tg_autorpg     | 2026-12-08 19:43:12,164 - plugins.passive_skills - INFO - Passive skills plugin loaded
+tg_autorpg     | 2026-12-08 19:43:12,164 - plugins.registry - INFO - Plugin loaded: passive_skills v1.0.0
+tg_autorpg     | 2026-12-08 19:43:12,164 - __main__ - INFO - Plugins loaded: ['monster_encounters', 'passive_skills']
+tg_autorpg     | 2026-12-08 19:43:12,402 - root - INFO - Ушли оффлайн (таймаут): ['優木ひなか 🌸']
+tg_autorpg     | 2026-12-08 19:43:12,473 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/deleteWebhook "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:12,475 - telegram.ext.Application - INFO - Application started
+tg_autorpg     | 2026-12-08 19:43:12,809 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/sendMessage "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:12,828 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=0 xp=1
+tg_autorpg     | 2026-12-08 19:43:15,370 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getMe "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:15,371 - aiohttp.access - INFO - 127.0.0.1 [08/Dec/2026:19:43:15 +0000] "GET /health HTTP/1.1" 200 314 "-" "Python/3.12 aiohttp/3.14.5"
+tg_autorpg     | 2026-12-08 19:43:17,865 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=5 xp=2
+tg_autorpg     | 2026-12-08 19:43:17,875 - root - INFO - Raid boss spawned: Разрушитель Миров #5 lvl 5
+tg_autorpg     | 2026-12-08 19:43:22,860 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getUpdates "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:22,912 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=10 xp=3
+tg_autorpg     | 2026-12-08 19:43:27,944 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=15 xp=4
+tg_autorpg     | 2026-12-08 19:43:32,970 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=20 xp=5
+tg_autorpg     | 2026-12-08 19:43:38,001 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=25 xp=6
+tg_autorpg     | 2026-12-08 19:43:43,045 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=31 xp=7
+tg_autorpg     | 2026-12-08 19:43:46,088 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getMe "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:46,092 - aiohttp.access - INFO - 127.0.0.1 [08/Dec/2026:19:43:45 +0000] "GET /health HTTP/1.1" 200 315 "-" "Python/3.12 aiohttp/3.14.5"
+tg_autorpg     | 2026-12-08 19:43:48,081 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=36 xp=8
+tg_autorpg     | 2026-12-08 19:43:48,290 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8538471591:AAEPlbHwVtSUxscR-1mnuo-zwuOEjP2rPJM/getUpdates "HTTP/1.1 200 OK"
+tg_autorpg     | 2026-12-08 19:43:53,124 - root - INFO - Idle XP сохранён: uid=148730867 elapsed=41 xp=9

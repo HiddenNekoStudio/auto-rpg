@@ -6,8 +6,9 @@ test_quest_progress_fix.py — проверка фиксов квест-прог
 - on_win_streak прогрессит и win_battle, и survive
 """
 import time
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 NOW = int(time.time()) + 3600
 

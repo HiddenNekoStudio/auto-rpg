@@ -7,11 +7,17 @@ plugins/stars_shop.py — Telegram Stars → Token Shop
 import logging
 import time as time_module
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, PreCheckoutQueryHandler, MessageHandler, ContextTypes
-from telegram.ext import filters as Filters
-
 from sqlalchemy.exc import IntegrityError
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    PreCheckoutQueryHandler,
+)
+from telegram.ext import filters as Filters
 
 from db import Player, StarPurchase, database
 
@@ -285,6 +291,6 @@ def register_stars_handlers(app: Application):
 
 
 __all__ = [
-    "register_stars_handlers",
     "cmd_starshop",
+    "register_stars_handlers",
 ]

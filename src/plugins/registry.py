@@ -4,7 +4,7 @@ plugins/registry.py — Plugin Registry
 Система регистрации и управления плагинами.
 """
 import logging
-from typing import Any, Optional
+from typing import Any, ClassVar
 
 from .base import GamePlugin, PluginContext, PluginMetadata
 
@@ -14,9 +14,9 @@ logger = logging.getLogger(__name__)
 class PluginRegistry:
     """Реестр плагинов."""
     
-    _plugins: dict[str, type[GamePlugin]] = {}
-    _loaded_plugins: dict[str, GamePlugin] = {}
-    _plugin_contexts: dict[str, PluginContext] = {}
+    _plugins: ClassVar[dict[str, type[GamePlugin]]] = {}
+    _loaded_plugins: ClassVar[dict[str, GamePlugin]] = {}
+    _plugin_contexts: ClassVar[dict[str, PluginContext]] = {}
     
     @classmethod
     def register(cls, name: str, description: str = "", author: str = ""):
@@ -42,12 +42,12 @@ class PluginRegistry:
         return decorator
     
     @classmethod
-    def get(cls, name: str) -> Optional[type[GamePlugin]]:
+    def get(cls, name: str) -> type[GamePlugin] | None:
         """Получить класс плагина по имени."""
         return cls._plugins.get(name)
     
     @classmethod
-    def get_loaded(cls, name: str) -> Optional[GamePlugin]:
+    def get_loaded(cls, name: str) -> GamePlugin | None:
         """Получить загруженный экземпляр плагина."""
         return cls._loaded_plugins.get(name)
     
@@ -120,7 +120,7 @@ class PluginRegistry:
             await cls.unload_plugin(name)
     
     @classmethod
-    def get_context(cls, name: str) -> Optional[PluginContext]:
+    def get_context(cls, name: str) -> PluginContext | None:
         """Получить контекст плагина."""
         return cls._plugin_contexts.get(name)
     

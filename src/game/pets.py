@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import config as cfg
-from db import PlayerPet, Player, database
+from db import Player, PlayerPet, database
 
 PETS_JSON = Path(__file__).parent.parent / "data" / "pets.json"
 
@@ -253,7 +253,7 @@ async def maybe_drop_pet(player, source: str) -> str | None:
         return None
     if random.random() > max(conf.get("drop_chance", 0) for _, conf in candidates):
         return None
-    pet_id, conf = random.choice(candidates)
+    pet_id, _conf = random.choice(candidates)
     await PlayerPet(
         player_uid=player.uid, pet_id=pet_id, level=1, xp=0,
         equipped=False, source=source, acquired_at=int(time.time()),

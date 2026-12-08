@@ -6,20 +6,24 @@ handlers/hunting.py — интерфейс системы охоты
 """
 import time
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
-from db import Player
 from bot import ctime
-from i18n import t
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
-
+from db import Player
 from game.hunting import (
-    is_hunting, get_hunt_data, hunt_mode_name,
-    estimate_hunt_rewards, start_hunt, cancel_hunt, _hunt_finish_report,
+    _hunt_finish_report,
+    cancel_hunt,
+    estimate_hunt_rewards,
+    get_hunt_data,
+    hunt_mode_name,
+    is_hunting,
+    start_hunt,
 )
+from i18n import t
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)
 
@@ -146,7 +150,7 @@ async def callback_hunt(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif action.startswith("hunt_start_"):
         parts = action.split("_")
         mode, dur = parts[2], int(parts[3])
-        ok, result = await start_hunt(player, mode, dur)
+        ok, _result = await start_hunt(player, mode, dur)
         if not ok:
             await handle_hunt_menu(query, player, lang)
             return

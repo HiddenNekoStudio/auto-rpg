@@ -6,10 +6,11 @@ test_pets.py — проверка системы питомцев:
 - кэш бонусов активного пета
 - дроп с боссов/редкого лута
 """
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from game.pets import _level_mult, pet_dps_mult, pet_def_add
+import pytest
+
+from game.pets import _level_mult, pet_def_add, pet_dps_mult
 
 PET_MAX_LEVEL = 50
 
@@ -54,7 +55,7 @@ async def test_buy_pet_success(mock_model, mock_db):
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
     mock_model.return_value.save = AsyncMock()
     p = _fake_player(tokens=10)
-    ok, msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "kitty")
+    ok, _msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "kitty")
     assert ok
     assert p.tokens == 7
     mock_model.return_value.save.assert_awaited_once()
@@ -66,7 +67,7 @@ async def test_buy_pet_insufficient_tokens(mock_model):
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
     mock_model.return_value.save = AsyncMock()
     p = _fake_player(tokens=1)
-    ok, msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "dragonling")
+    ok, _msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "dragonling")
     assert ok is False
     assert p.tokens == 1
     mock_model.return_value.save.assert_not_awaited()
@@ -77,7 +78,7 @@ async def test_buy_pet_insufficient_tokens(mock_model):
 async def test_buy_pet_already_owned(mock_model):
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=_fake_pet())
     p = _fake_player(tokens=100)
-    ok, msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "kitty")
+    ok, _msg = await __import__("game.pets", fromlist=["buy_pet"]).buy_pet(p, "kitty")
     assert ok is False
 
 
@@ -124,7 +125,7 @@ async def test_equip_pet_unequips_others(mock_model):
     with patch("game.pets.get_equipped", AsyncMock(return_value=current)), \
          patch("game.pets.refresh_cache", AsyncMock()):
         p = _fake_player()
-        ok, msg = await equip_pet(p, "kitty")
+        ok, _msg = await equip_pet(p, "kitty")
     assert ok
     assert current.equipped is False
     assert new.equipped is True
@@ -133,7 +134,7 @@ async def test_equip_pet_unequips_others(mock_model):
 @pytest.mark.asyncio
 @patch("game.pets.PlayerPet")
 async def test_refresh_cache_applies_level_mult(mock_model):
-    from game.pets import refresh_cache, get_bonus
+    from game.pets import get_bonus, refresh_cache
     pet = _fake_pet(pet_id="kitty", level=5, equipped=True)
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=pet)
     p = _fake_player()
@@ -188,7 +189,7 @@ async def test_evolve_pet_success(mock_model, mock_db):
     mock_model.objects.create = AsyncMock(return_value=_fake_pet(pet_id="sabercat"))
     with patch("game.pets.refresh_cache", AsyncMock()):
         p = _fake_player(tokens=100)
-        ok, msg = await evolve_pet(p, "kitty")
+        ok, _msg = await evolve_pet(p, "kitty")
     assert ok
     assert p.tokens == 75
     assert pet.delete.call_count == 1
@@ -205,7 +206,7 @@ async def test_evolve_pet_insufficient_tokens(mock_model):
     pet = _fake_pet(pet_id="kitty", level=30)
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=pet)
     p = _fake_player(tokens=10)
-    ok, msg = await evolve_pet(p, "kitty")
+    ok, _msg = await evolve_pet(p, "kitty")
     assert ok is False
     assert p.tokens == 10
     assert pet.delete.call_count == 0
@@ -218,6 +219,6 @@ async def test_evolve_pet_too_low_level(mock_model):
     pet = _fake_pet(pet_id="kitty", level=5)
     mock_model.objects.filter.return_value.get_or_none = AsyncMock(return_value=pet)
     p = _fake_player(tokens=100)
-    ok, msg = await evolve_pet(p, "kitty")
+    ok, _msg = await evolve_pet(p, "kitty")
     assert ok is False
     assert pet.delete.call_count == 0

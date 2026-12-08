@@ -1,8 +1,8 @@
 """
 handlers/achievements.py — /achievements команда и меню достижений
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from db import Player, PlayerAchievement
 from game import achievements as ach_api
@@ -17,7 +17,7 @@ async def build_achievements_text(player, lang: str):
             player_uid=player.uid, achievement_id__in=list(confs.keys())
         ).all()
     }
-    lines = ["🏆 <b>" + ("Achievements" if lang != "en" else "Achievements") + f"</b> ({len(unlocked)}/{len(confs)})\n"]
+    lines = [f"🏆 <b>Achievements</b> ({len(unlocked)}/{len(confs)})\n"]
     for aid, conf in confs.items():
         name = conf.get("name_ru", aid) if lang != "en" else conf.get("name_en", aid)
         desc = conf.get("desc_ru", "") if lang != "en" else conf.get("desc_en", "")

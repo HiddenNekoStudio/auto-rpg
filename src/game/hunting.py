@@ -16,8 +16,8 @@ import random
 import time
 
 import config as cfg
-from db import Player, database
 import game.combat as combat
+from db import database
 
 logger = logging.getLogger(__name__)
 

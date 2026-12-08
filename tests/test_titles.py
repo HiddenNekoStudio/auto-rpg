@@ -5,11 +5,15 @@ test_titles.py — титулы:
 - check_titles разблокирует доступные
 - профиль показывает экипированный титул
 """
+import asyncio
 import json
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from game.titles import (
-    all_titles, get_title_config, is_unlocked, unlocked_titles, title_name, check_titles,
+    all_titles,
+    check_titles,
+    is_unlocked,
+    title_name,
 )
 
 
@@ -58,9 +62,6 @@ def test_check_titles_creates_unlocked():
 def test_title_name_localized():
     assert run_async(title_name, "adventurer", "ru") == "Авантюрист"
     assert run_async(title_name, "adventurer", "en") == "Adventurer"
-
-
-import asyncio
 
 
 def run_async(fn, *args):

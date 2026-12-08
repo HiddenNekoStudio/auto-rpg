@@ -11,8 +11,8 @@ core/redis_cache.py — Redis integration для кэширования
 """
 import json
 import logging
-from typing import Optional, Any
 from functools import wraps
+from typing import Any, Optional
 
 try:
     import redis.asyncio as redis
@@ -35,7 +35,7 @@ class RedisCache:
     """
     
     _instance: Optional['RedisCache'] = None
-    _client: Optional[redis.Redis] = None
+    _client: redis.Redis | None = None
     
     def __init__(self):
         self._connected = False
@@ -74,7 +74,7 @@ class RedisCache:
             await self._client.close()
             self._connected = False
     
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         """Получить значение из кэша."""
         if not self._connected:
             return None
@@ -112,7 +112,7 @@ class RedisCache:
             logger.debug("Redis delete error: %s", e)
             return False
     
-    async def incr(self, key: str, amount: int = 1) -> Optional[int]:
+    async def incr(self, key: str, amount: int = 1) -> int | None:
         """Инкремент счётчика."""
         if not self._connected:
             return None
@@ -240,7 +240,7 @@ class PlayerState:
     """
 
     _instance: Optional['PlayerState'] = None
-    _client: Optional[redis.Redis] = None
+    _client: redis.Redis | None = None
 
     @classmethod
     async def get_instance(cls) -> 'PlayerState':
@@ -273,7 +273,7 @@ class PlayerState:
         """Получить ключ для игрока."""
         return f"player:state:{uid}"
 
-    async def get_state(self, uid: int) -> Optional[dict]:
+    async def get_state(self, uid: int) -> dict | None:
         """Получить состояние игрока из Redis."""
         if not self._client:
             return None
@@ -297,7 +297,7 @@ class PlayerState:
             logger.debug("PlayerState set error: %s", e)
             return False
 
-    async def add_idle_xp(self, uid: int, amount: int, elf_bonus: float = 1.1) -> Optional[int]:
+    async def add_idle_xp(self, uid: int, amount: int, elf_bonus: float = 1.1) -> int | None:
         """
         Атомарно добавить idle XP с учетом бонуса расы.
         Использует Lua-скрипт для избежания race conditions.

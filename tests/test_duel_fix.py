@@ -2,8 +2,9 @@
 test_duel_fix.py — проверка фикса наград за дуэль (B4/B9).
 Победитель получает золото, win_duel — только победителю.
 """
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
 
 
 def _make_player(uid, align=0):
@@ -45,7 +46,7 @@ async def test_duel_winner_gets_gold_and_quest(
 ):
     from game.challenge import challenge_opp
 
-    mock_ctime.side_effect = lambda v, l: str(v)
+    mock_ctime.side_effect = lambda v, _: str(v)
     mock_prestige_xp.return_value = False
     mock_prestige_gold.return_value = False
     mock_registry.trigger_on_encounter = AsyncMock(return_value=(False, False, MagicMock(damage_bonus=0)))
@@ -59,7 +60,7 @@ async def test_duel_winner_gets_gold_and_quest(
     opp = _make_player(2, align=0)
     mock_dps.side_effect = lambda p: 100 if p is player else 50
 
-    msg_p, msg_o = await challenge_opp(player, opp)
+    msg_p, _msg_o = await challenge_opp(player, opp)
 
     nextval = int(5 / 90 * (1000 - 0))
     real_gold = max(1, int(nextval * 0.5))

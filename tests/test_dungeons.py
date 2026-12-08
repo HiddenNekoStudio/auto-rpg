@@ -6,11 +6,12 @@ test_dungeons.py — проверка системы подземелий:
 - бой: победа -> следующий этаж, босс-этаж -> победа подземелья
 - смерть -> провал забега
 """
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 import config as cfg
-from game.dungeons import load_dungeons, get_dungeon, _room_monster
+from game.dungeons import _room_monster, get_dungeon, load_dungeons
 
 
 def _fake_player(**kw):
@@ -157,6 +158,7 @@ async def test_process_tick_loses(mock_run, mock_player, mock_notify, mock_battl
 @patch("game.dungeons.DungeonRun")
 async def test_process_tick_skips_if_soon(mock_run):
     import time
+
     from game.dungeons import process_dungeon_tick
     run = _fake_run(floor=1, last_tick_at=int(time.time()))
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=run)

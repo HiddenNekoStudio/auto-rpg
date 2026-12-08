@@ -4,8 +4,8 @@ plugins/base.py — Base Plugin Class
 Базовый класс для игровых плагинов (кланы, рейды и т.д.).
 """
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -38,7 +38,7 @@ class GamePlugin(ABC):
         player_uid: int, 
         action: str, 
         data: dict[str, Any]
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Вызывается при действиях игрока.
         
@@ -53,7 +53,7 @@ class GamePlugin(ABC):
         pass
     
     @abstractmethod
-    async def on_game_tick(self, tick_number: int, bot=None) -> Optional[str]:
+    async def on_game_tick(self, tick_number: int, bot=None) -> str | None:
         """
         Вызывается на каждом игровом тике.
 
@@ -111,7 +111,7 @@ class PluginContext:
         """Получить сервис по имени."""
         return self._services.get(name)
     
-    async def get_player(self, uid: int) -> Optional[Any]:
+    async def get_player(self, uid: int) -> Any | None:
         """Получить игрока по UID."""
         from db import Player
         return await Player.objects.get_or_none(uid=uid)

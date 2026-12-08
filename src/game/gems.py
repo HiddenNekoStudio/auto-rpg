@@ -11,7 +11,7 @@ import random
 from functools import lru_cache
 
 try:
-    from config import GEM_SOCKET_CHANCE, GEM_DROP_CHANCE  # noqa: F401
+    from config import GEM_DROP_CHANCE, GEM_SOCKET_CHANCE
 except ImportError:
     GEM_SOCKET_CHANCE = 0.25
     GEM_DROP_CHANCE = 0.08

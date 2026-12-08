@@ -2,11 +2,10 @@
 game/skills/passives/boss/effects.py — пассивки боссов
 """
 import random
-from ..base import (
-    IPassiveEffect, PassiveTrigger, PassiveType,
-    PassiveContext, PassiveResult, PassiveRegistry
-)
+
 from config import PASSIVE_MAX_LEVEL
+
+from ..base import IPassiveEffect, PassiveContext, PassiveRegistry, PassiveResult, PassiveTrigger, PassiveType
 
 
 class BossEnrageEffect(IPassiveEffect):

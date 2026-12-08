@@ -4,10 +4,11 @@ services/event_handlers.py — Обработчики событий EventBus д
 Подписывается на события из game модулей и отправляет уведомления игрокам.
 """
 import logging
+
 from telegram import Bot
 
-from core.event_bus import GameEvent, EventType, event_bus
-from bot import send_to_players, item_string, format_short
+from bot import format_short, item_string, send_to_players
+from core.event_bus import EventType, GameEvent, event_bus
 from db import Player
 
 logger = logging.getLogger(__name__)

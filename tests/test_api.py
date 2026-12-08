@@ -5,12 +5,12 @@ test_api.py — HTTP API endpoints for monitor:
 - /api/clan_bosses возвращает активных боссов
 """
 import json
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from aiohttp.test_utils import make_mocked_request
 
-from api_handler import handle_stats, handle_arena_top, handle_clan_bosses, handle_raid_boss, handle_api_root
+from api_handler import handle_api_root, handle_arena_top, handle_clan_bosses, handle_raid_boss, handle_stats
 
 
 async def _result(handler, **kwargs):

@@ -5,7 +5,6 @@ services/messenger.py — Message Service интерфейс
 Позволяет отделить логику боя от Telegram API.
 """
 from abc import ABC, abstractmethod
-from typing import Optional
 
 
 class MessageService(ABC):
@@ -17,7 +16,7 @@ class MessageService(ABC):
         user_id: int, 
         text: str, 
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None
+        reply_markup: object | None = None
     ) -> bool:
         """
         Отправить сообщение пользователю.
@@ -37,9 +36,9 @@ class MessageService(ABC):
     async def send_to_players(
         self, 
         text: str, 
-        player_uids: Optional[list[int]] = None,
+        player_uids: list[int] | None = None,
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None
+        reply_markup: object | None = None
     ) -> int:
         """
         Отправить сообщение игрокам.
@@ -60,7 +59,7 @@ class MessageService(ABC):
         self, 
         text: str, 
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None
+        reply_markup: object | None = None
     ) -> int:
         """Отправить всем онлайн игрокам."""
         pass

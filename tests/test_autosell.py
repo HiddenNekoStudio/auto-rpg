@@ -3,8 +3,6 @@ test_autosell.py — автопродажа выброшенного лута: �
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
-
 from game.autosell import (
     AUTOSELL_GOLD_PER_LEVEL,
     AUTOSELL_RARITY_MULT,

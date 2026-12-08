@@ -8,9 +8,9 @@ test_stats_menu.py — секции статистики новых систем
 - пустые данные не ломают вывод
 """
 import time
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 from handlers.user import _stats_text_async
 

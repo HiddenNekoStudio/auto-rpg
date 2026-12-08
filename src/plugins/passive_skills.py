@@ -7,10 +7,9 @@ plugins/passive_skills.py — плагин пассивных навыков и�
 - on_game_tick: триггер регенерации и tick-based эффектов
 """
 import logging
-from typing import Optional, Any
-from pathlib import Path
+from typing import Any
 
-from plugins.base import GamePlugin, PluginMetadata, PluginContext
+from plugins.base import GamePlugin, PluginContext, PluginMetadata
 from plugins.registry import PluginRegistry
 
 logger = logging.getLogger(__name__)
@@ -32,7 +31,7 @@ class PassiveSkillsPlugin(GamePlugin):
     metadata = METADATA
     
     def __init__(self):
-        self.ctx: Optional[PluginContext] = None
+        self.ctx: PluginContext | None = None
         self._tick_counter = 0
         self._passives_init = False
         self._handlers_registered = False
@@ -51,9 +50,9 @@ class PassiveSkillsPlugin(GamePlugin):
         player_uid: int,
         action: str,
         data: dict[str, Any]
-    ) -> Optional[str]:
-        from game.skills.passives.registry import PassiveSkillRegistry
+    ) -> str | None:
         from db import Player
+        from game.skills.passives.registry import PassiveSkillRegistry
         
         player = await Player.objects.get_or_none(uid=player_uid)
         if not player:
@@ -62,9 +61,9 @@ class PassiveSkillsPlugin(GamePlugin):
         lang = player.lang or "ru"
         
         if action == "encounter_monster":
-            dodge_ok, first_strike, res = await PassiveSkillRegistry.trigger_on_encounter(player)
+            dodge_ok, _first_strike, res = await PassiveSkillRegistry.trigger_on_encounter(player)
             if dodge_ok:
-                return f"{res.message}" if lang != "en" else f"{res.message}"
+                return f"{res.message}"
             return None
         
         elif action == "deal_damage":
@@ -123,14 +122,15 @@ class PassiveSkillsPlugin(GamePlugin):
         
         return None
     
-    async def on_game_tick(self, tick_number: int, bot=None) -> Optional[str]:
+    async def on_game_tick(self, tick_number: int, bot=None) -> str | None:
         self._tick_counter += 1
         
         return None
     
     def get_handlers(self) -> dict[str, callable]:
-        from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-        from telegram.ext import CallbackQueryHandler, ContextTypes
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+        from telegram.ext import ContextTypes
+
         from db import Player
         
         async def handle_passive_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -165,8 +165,8 @@ class PassiveSkillsPlugin(GamePlugin):
             
             if data.startswith("passive_buy_"):
                 passive_id = data.replace("passive_buy_", "")
-                from game.skills.passives.registry import PassiveSkillRegistry, _get_price
                 from game.skills.passives import PassiveRegistry
+                from game.skills.passives.registry import PassiveSkillRegistry, _get_price
                 
                 success, msg = await PassiveSkillRegistry.buy_passive(player, passive_id)
                 if success:
@@ -178,7 +178,6 @@ class PassiveSkillsPlugin(GamePlugin):
                         [InlineKeyboardButton("◀️ Назад" if lang != "en" else "◀️ Back", callback_data="passives_menu")],
                     ])
                     
-                    from bot import item_string
                     await safe_edit(query, msg + "\n\n" + (f"Цена: {price}💰" if lang != "en" else f"Price: {price}💰"), parse_mode="HTML", reply_markup=keyboard)
                 else:
                     await query.answer(msg, show_alert=True)
@@ -206,9 +205,9 @@ class PassiveSkillsPlugin(GamePlugin):
             
             if data.startswith("passive_upgrade_"):
                 passive_id = data.replace("passive_upgrade_", "")
-                from game.skills.passives.registry import PassiveSkillRegistry, calc_upgrade_cost
-                from game.skills.passives import PassiveRegistry
                 import config as cfg
+                from game.skills.passives import PassiveRegistry
+                from game.skills.passives.registry import PassiveSkillRegistry, calc_upgrade_cost
                 
                 effect = PassiveRegistry.get(passive_id)
                 if not effect:
@@ -254,11 +253,11 @@ class PassiveSkillsPlugin(GamePlugin):
         return {"passive_callback": handle_passive_callback}
     
     async def _show_passives_menu(self, query, player, lang: str):
-        from handlers.user import safe_edit
-        from game.skills.passives.registry import PassiveSkillRegistry
-        from game.skills.passives import PassiveRegistry
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
         import config as cfg
+        from game.skills.passives.registry import PassiveSkillRegistry
+        from handlers.user import safe_edit
         
         owned = await PassiveSkillRegistry.get_all_passives(player.uid)
         racial_ids = list(cfg.RACIAL_PASSIVES.values())
@@ -280,13 +279,14 @@ class PassiveSkillsPlugin(GamePlugin):
         await safe_edit(query, title, parse_mode="HTML", reply_markup=InlineKeyboardMarkup(keyboard))
     
     async def _show_shop(self, query, player, lang: str):
-        from handlers.user import safe_edit
-        from game.skills.passives.base import PassiveType
-        from game.skills.passives import PassiveRegistry
-        from game.skills.passives.registry import _get_price, PlayerPassive
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-        from config import PASSIVE_SKILL_PRICES, PASSIVE_LEVEL_REQUIREMENTS
+
         import config as cfg
+        from config import PASSIVE_LEVEL_REQUIREMENTS, PASSIVE_SKILL_PRICES
+        from game.skills.passives import PassiveRegistry
+        from game.skills.passives.base import PassiveType
+        from game.skills.passives.registry import PlayerPassive, _get_price
+        from handlers.user import safe_edit
         
         owned_count = await PlayerPassive.objects.filter(player_uid=player.uid).count()
         
@@ -333,11 +333,12 @@ class PassiveSkillsPlugin(GamePlugin):
         await safe_edit(query, "\n".join(lines), parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
     
     async def _show_all(self, query, player, lang: str):
-        from handlers.user import safe_edit
-        from game.skills.passives.registry import PassiveSkillRegistry
-        from game.skills.passives import PassiveRegistry
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
         import config as cfg
+        from game.skills.passives import PassiveRegistry
+        from game.skills.passives.registry import PassiveSkillRegistry
+        from handlers.user import safe_edit
         
         owned = await PassiveSkillRegistry.get_all_passives(player.uid)
         racial_ids = list(cfg.RACIAL_PASSIVES.values())
@@ -369,11 +370,12 @@ class PassiveSkillsPlugin(GamePlugin):
         await safe_edit(query, title, parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
     
     async def _show_equipped(self, query, player, lang: str):
-        from handlers.user import safe_edit
-        from game.skills.passives.registry import PassiveSkillRegistry, calc_upgrade_cost
-        from game.skills.passives import PassiveRegistry, xp_threshold_for_level
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
         import config as cfg
+        from game.skills.passives import PassiveRegistry, xp_threshold_for_level
+        from game.skills.passives.registry import PassiveSkillRegistry, calc_upgrade_cost
+        from handlers.user import safe_edit
         
         equipped = await PassiveSkillRegistry.get_equipped_passives(player.uid)
         racial_ids = list(cfg.RACIAL_PASSIVES.values())
@@ -439,11 +441,12 @@ class PassiveSkillsPlugin(GamePlugin):
         await safe_edit(query, title, parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
     
     async def _show_passive_info(self, query, player, passive_id: str, lang: str):
-        from handlers.user import safe_edit
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+        import config as cfg
         from game.skills.passives import PassiveRegistry, xp_threshold_for_level
         from game.skills.passives.registry import PassiveSkillRegistry, calc_upgrade_cost
-        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-        import config as cfg
+        from handlers.user import safe_edit
         
         effect = PassiveRegistry.get(passive_id)
         if not effect:
@@ -490,7 +493,7 @@ class PassiveSkillsPlugin(GamePlugin):
             if owned.level < max_lv:
                 title += f"\n⬆ Upgrade: {upgrade_cost}💰"
             else:
-                title += f"\n⭐ MAX LEVEL"
+                title += "\n⭐ MAX LEVEL"
             
             keyboard = []
             if owned.level < max_lv:
@@ -510,8 +513,8 @@ class PassiveSkillsPlugin(GamePlugin):
                 )])
             keyboard.append([InlineKeyboardButton("◀️ Назад" if lang != "en" else "◀️ Back", callback_data="passives_menu")])
         else:
-            from game.skills.passives.registry import _get_price
             from config import PASSIVE_LEVEL_REQUIREMENTS
+            from game.skills.passives.registry import _get_price
             effective = await _get_price(passive_id, player.uid)
             req_level = PASSIVE_LEVEL_REQUIREMENTS.get(effect.rarity, 0)
             lock = "🔒 " if player.level < req_level else ""
@@ -537,6 +540,7 @@ def register_passive_handlers(app):
     """Register passive skills callback handlers."""
     global _passive_skills_plugin
     from telegram.ext import CallbackQueryHandler
+
     # Ensure passives are initialized once (guard inside init_passives)
     from game.skills.passives import init_passives
     init_passives()

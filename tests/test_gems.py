@@ -4,15 +4,22 @@ test_gems.py — драгоценные камни:
 - apply_gem вставляет камень в свободное гнездо
 - extract_gem возвращает камень в инвентарь
 """
+import asyncio
 import json
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from db import Player, PlayerGem
-from game.gems import (
-    GEM_BONUS_CAP, apply_gem, extract_gem, free_sockets, get_gem_config,
-    get_socket_bonuses_sync, release_slot_gems, replace_item,
-)
 from core.loot import generate_item_data
+from db import Player
+from game.gems import (
+    GEM_BONUS_CAP,
+    apply_gem,
+    extract_gem,
+    free_sockets,
+    get_gem_config,
+    get_socket_bonuses_sync,
+    release_slot_gems,
+    replace_item,
+)
 
 
 def _fake_player(**kw):
@@ -202,9 +209,6 @@ def test_socket_bonuses_tolerate_legacy_string_item():
     legacy = json.dumps({"dps": 1, "sockets": 1, "socketed": ["ruby"]})
     p = _fake_player(weapon=legacy)
     assert get_socket_bonuses_sync(p)["dps_pct"] == 5
-
-
-import asyncio
 
 
 def run_async(fn, *args):

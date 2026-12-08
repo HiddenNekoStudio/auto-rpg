@@ -2,10 +2,7 @@
 game/combat.py — боевая логика (HP, MP, Defense, раунды)
 Используется в encounter с монстрами, боссами и PVP
 """
-import random
-import time
 from dataclasses import dataclass, field
-from typing import Optional
 
 import config as cfg
 from db import Player
@@ -50,7 +47,7 @@ class RoundResult:
     defender_name: str
 
     damage_dealt: int = 0
-    skill_used: Optional[str] = None
+    skill_used: str | None = None
     skill_mp_cost: int = 0
 
     # Пассивки
@@ -159,7 +156,7 @@ def fury_ult_mult() -> float:
 async def process_player_heal_skill(
     player: CombatUnit,
     skill_id: str,
-    player_db: Optional[Player] = None,
+    player_db: Player | None = None,
 ) -> tuple[bool, str]:
     """Обработать лечебный навык игрока"""
     skill = cfg.PLAYER_HEAL_SKILLS.get(skill_id)

@@ -5,7 +5,7 @@ plugins/clans.py — Пример плагина: Система кланов
 Для реального использования нужно добавить в базу данных модели Clan, ClanMember.
 """
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from .base import GamePlugin, PluginMetadata
 from .registry import PluginRegistry
@@ -41,7 +41,7 @@ class ClansPlugin(GamePlugin):
         player_uid: int, 
         action: str, 
         data: dict[str, Any]
-    ) -> Optional[str]:
+    ) -> str | None:
         """Обработка действий игрока."""
         if action == "level_up":
             level = data.get("level", 1)
@@ -52,7 +52,7 @@ class ClansPlugin(GamePlugin):
             return await self._on_donate(player_uid, data)
         return None
     
-    async def _on_level_up(self, player_uid: int, level: int) -> Optional[str]:
+    async def _on_level_up(self, player_uid: int, level: int) -> str | None:
         """Бонус к уровню для клана."""
         # Логика: каждый N уровень — бонус клану
         if level % 10 == 0:
@@ -61,18 +61,18 @@ class ClansPlugin(GamePlugin):
             return f"level_bonus:{level}"
         return None
     
-    async def _on_kill_monster(self, player_uid: int, data: dict[str, Any]) -> Optional[str]:
+    async def _on_kill_monster(self, player_uid: int, data: dict[str, Any]) -> str | None:
         """Обработка убийства монстра для клановых квестов."""
         # Логика: квесты "убить N монстров" для клана
         return None
     
-    async def _on_donate(self, player_uid: int, data: dict[str, Any]) -> Optional[str]:
+    async def _on_donate(self, player_uid: int, data: dict[str, Any]) -> str | None:
         """Обработка пожертвований в клан."""
         amount = data.get("amount", 0)
         logger.debug(f"Player {player_uid} donated {amount} to clan")
         return f"donated:{amount}"
     
-    async def on_game_tick(self, tick_number: int, bot=None) -> Optional[str]:
+    async def on_game_tick(self, tick_number: int, bot=None) -> str | None:
         """Игровой тик — проверка клановых событий."""
         # Например, каждые 100 тиков — обновление клановых квестов
         if tick_number % 100 == 0:

@@ -4,10 +4,11 @@ test_pet_combat.py — боевой призыв пета:
 - боевой петь даёт урон только с шансом срабатывания
 - урон масштабируется от DPS игрока и уровня пета
 """
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from game.pets import maybe_pet_combat, get_pet_config
+import pytest
+
+from game.pets import get_pet_config, maybe_pet_combat
 
 
 def _fake_player(**kw):

@@ -7,26 +7,15 @@ loot.py - генератор предметов
 
 # Алиасы из core/loot для обратной совместимости
 from core.loot import (
-    CONDITIONS as conditions,
-    QUALITIES as qualities,
-    PREFIXES as prefixes,
-    SUFFIXES as suffixes,
-    WEAPONS as weapons,
-    SHIELDS as shields,
-    HELMETS as helmets,
-    CHESTS as chests,
-    GLOVES as gloves,
-    BOOTS as boots,
-    RINGS as rings,
-    AMULETS as amulets,
-    SLOTS_DATA,
     generate_item_data as _generate_item_data,
-    is_item_better,
+)
+from core.loot import (
     get_random_slot,
+    is_item_better,
     is_rare_drop,
 )
-
 from db import Player
+
 
 async def get_item(player: Player) -> tuple[dict, str, bool]:
     """
@@ -46,8 +35,8 @@ async def get_item(player: Player) -> tuple[dict, str, bool]:
         player.sync_max_hp_mp()
         await player.update(_columns=[slot_name, "max_hp", "max_mp"])
         replaced = True
-        from plugins.monsters import invalidate_dps_cache as plugin_invalidate
         from game.monsters import invalidate_dps_cache as core_invalidate
+        from plugins.monsters import invalidate_dps_cache as plugin_invalidate
         plugin_invalidate(player.uid)
         core_invalidate(player.uid)
     
