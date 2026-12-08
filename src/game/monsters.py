@@ -13,16 +13,15 @@ Race Conditions Protection: Rate limiting 1 encounter в 2 секунды
   Гном  (dwarf) — +15% к боевой силе (defence = труднее победить монстру)
   Человек (human)— шанс 20% «удача» при проигрыше: штраф не применяется
 """
-import datetime
 import random
+
 from telegram import Bot
 
-import config as cfg
-from db import Player, database
 from bot import ctime, send_to_players
 from core.cache import TTLCache
+from core.event_bus import emit_gold_changed, emit_monster_defeated
 from core.monsters import monster_list, monster_list_en
-from core.event_bus import emit_monster_defeated, emit_gold_changed
+from db import Player, database
 
 # Rate limiting — TTL cache вместо бесконечного dict
 _encounter_cooldown = TTLCache(ttl=2.0, maxsize=10000)
@@ -115,7 +114,7 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
     from game.skills.passives.registry import PassiveSkillRegistry
     # Разбойник: +15% к уклонению
     rogue_dodge = cls_bonus.get("dodge_pct", 0) > 0 and random.random() < 0.15
-    dodge_ok, first_strike_active, encounter_res = await PassiveSkillRegistry.trigger_on_encounter(player)
+    dodge_ok, _first_strike_active, encounter_res = await PassiveSkillRegistry.trigger_on_encounter(player)
     if dodge_ok or rogue_dodge:
         _encounter_cooldown.delete(str(uid))
         msg_extra = encounter_res.message if encounter_res.message else ""
@@ -174,7 +173,7 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
             player.nextxp = max(player.currentxp + 1, player.nextxp - bonus_xp)
 
         # Prestige бонус на всю XP (база + пассивки)
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         if has_prestige_xp_bonus(player):
             prestige_mult = get_prestige_xp_multiplier(player)
             additional_xp = int(effective_val * (prestige_mult - 1.0))
@@ -182,7 +181,7 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
                 player.nextxp = max(player.currentxp + 1, player.nextxp - additional_xp)
                 effective_val += additional_xp
 
-        from plugins.vip_shop import has_prestige_gold_bonus, get_prestige_gold_multiplier
+        from plugins.vip_shop import get_prestige_gold_multiplier, has_prestige_gold_bonus
         if has_prestige_gold_bonus(player):
             gold_reward = int(gold_reward * get_prestige_gold_multiplier(player))
 
@@ -337,7 +336,7 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
             params["pen"] = _pen_xp
         await database.execute(sql + " WHERE uid = :uid", params)
 
-    from game.quests import on_win_streak, on_death
+    from game.quests import on_death, on_win_streak
     if player_won:
         try:
             await on_win_streak(player, _win_streak.get(player.uid, 1))

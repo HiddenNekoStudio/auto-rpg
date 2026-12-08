@@ -20,9 +20,8 @@ import signal
 import socket
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 import aiohttp
 import yaml
@@ -72,7 +71,7 @@ class ServerManager:
             logger.error(f"Failed to load servers: {e}")
             return []
 
-    def _get_current_server(self) -> Optional[dict]:
+    def _get_current_server(self) -> dict | None:
         if not self.config_path.exists():
             logger.error(f"Config not found: {self.config_path}")
             return None
@@ -99,7 +98,7 @@ class ServerManager:
                 loop.getaddrinfo(host, port, family=socket.AF_UNSPEC, type=socket.SOCK_DGRAM),
                 timeout=SERVER_CHECK_TIMEOUT,
             )
-        except (asyncio.TimeoutError, OSError):
+        except (TimeoutError, OSError):
             return False
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -113,16 +112,16 @@ class ServerManager:
             await asyncio.wait_for(loop.sock_sendto(sock, b"\x00", (ip, port)), timeout=SERVER_CHECK_TIMEOUT)
             try:
                 await asyncio.wait_for(loop.sock_recv(sock, 1024), timeout=1.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
             sock.close()
             return True
-        except (OSError, asyncio.TimeoutError):
+        except (TimeoutError, OSError):
             return False
         except Exception:
             return False
 
-    async def get_next_server(self) -> Optional[dict]:
+    async def get_next_server(self) -> dict | None:
         current_host = self.current_server["host"] if self.current_server else None
         for server in self.servers:
             if server["host"] == current_host:
@@ -184,7 +183,7 @@ class DockerClient:
                     return {}
                 return await resp.json()
 
-    async def get_container(self, name: str) -> Optional[dict]:
+    async def get_container(self, name: str) -> dict | None:
         try:
             containers = await self._request("GET", "/containers/json", params={"all": "true"})
             for c in containers:
@@ -231,7 +230,7 @@ class ProxyChecker:
             writer.close()
             await writer.wait_closed()
             return True
-        except (asyncio.TimeoutError, OSError):
+        except (TimeoutError, OSError):
             return False
 
     async def check_all(self) -> dict:
@@ -270,7 +269,7 @@ class VPMMonitor:
             "checks": 0,
             "restarts": 0,
             "server_switches": 0,
-            "start_time": datetime.now(timezone.utc).isoformat(),
+            "start_time": datetime.now(UTC).isoformat(),
         }
 
     def in_grace_period(self) -> bool:
@@ -413,7 +412,7 @@ class VPMMonitor:
     async def run(self):
         current = self.server_mgr.current_server
         server_label = current.get("sni", "unknown") if current else "none"
-        logger.info(f"VPN Monitor v5 started")
+        logger.info("VPN Monitor v5 started")
         logger.info(f"Container: {CONTAINER_NAME}")
         logger.info(f"Server: {server_label}")
         logger.info(f"Interval: {CHECK_INTERVAL}s | Grace: {STARTUP_GRACE}s | "

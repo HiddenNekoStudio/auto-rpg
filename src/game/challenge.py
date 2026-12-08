@@ -3,11 +3,10 @@ game/challenge.py — дуэли между игроками
 Возвращает два отдельных сообщения: для победителя и для проигравшего.
 """
 import random
-from typing import Optional
 
 import config as cfg
-from db import Player, database
 from bot import ctime
+from db import Player, database
 
 WEAPON_SLOTS = cfg.WEAPON_SLOTS
 
@@ -28,7 +27,7 @@ def get_total_dps(player: Player) -> int:
     return total
 
 
-async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[str, str]:
+async def challenge_opp(player: Player, opp: Player | None = None) -> tuple[str, str]:
     """
     Проводит дуэль.
     Возвращает (msg_for_player, msg_for_opp) — персональные сообщения каждому.
@@ -145,8 +144,8 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
         backstab_str_o += f"\n{o_dealt.message}"
 
     # M2: ON_DAMAGE_TAKEN passives (Thorns, ShieldWall) BEFORE winner
-    p_taken_mod, p_taken_res = await PassiveSkillRegistry.trigger_on_damage_taken(player, opp_val)
-    o_taken_mod, o_taken_res = await PassiveSkillRegistry.trigger_on_damage_taken(opp, player_val)
+    _p_taken_mod, p_taken_res = await PassiveSkillRegistry.trigger_on_damage_taken(player, opp_val)
+    _o_taken_mod, o_taken_res = await PassiveSkillRegistry.trigger_on_damage_taken(opp, player_val)
     if p_taken_res.damage_reflect > 0:
         opp_val = max(1, opp_val - p_taken_res.damage_reflect)
     if o_taken_res.damage_reflect > 0:
@@ -180,7 +179,7 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
                 steal_str_o = ("\n😈 " + player.name + " похитил твой *" + swapped_slot + "*!") if o_lang != "en" else ("\n😈 " + player.name + " stole your *" + swapped_slot + "*!")
 
         # Prestige XP bonus for winner
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         mage_mult = 1.0 + p_cls_bonus.get("xp_pct", 0) / 100
         xp_reduction = int(nextval * mage_mult)
         if has_prestige_xp_bonus(player):
@@ -198,8 +197,8 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
         if p_dealt.healing > 0:
             backstab_str_p += f"\n🩸 +{p_dealt.healing} HP"
         if p_dealt.poison_damage > 0:
-            backstab_str_p += f"\n☣️ -{p_dealt.poison_damage} HP" if p_lang == "en" else f"\n☣️ -{p_dealt.poison_damage} HP"
-            backstab_str_o += f"\n☣️ -{p_dealt.poison_damage} HP" if o_lang == "en" else f"\n☣️ -{p_dealt.poison_damage} HP"
+            backstab_str_p += f"\n☣️ -{p_dealt.poison_damage} HP"
+            backstab_str_o += f"\n☣️ -{p_dealt.poison_damage} HP"
 
         # ON_KILL for winner
         kill_gold_p, kill_xp_p, kill_res_p = await PassiveSkillRegistry.trigger_on_kill(
@@ -217,7 +216,7 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
         p_gold_line = f"\n💰 Gold: +{real_gold + kill_gold_p}\n"
         win_duel_progress_uid = player
 
-        from plugins.monsters import invalidate_dps_cache, MonsterEncountersPlugin
+        from plugins.monsters import MonsterEncountersPlugin, invalidate_dps_cache
         invalidate_dps_cache(player.uid)
         racial_aid = cfg.RACIAL_ACTIVE_SKILLS.get(player.race or "")
         if racial_aid:
@@ -255,7 +254,7 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
 
     else:
         # Prestige XP bonus for winner (opp)
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         mage_mult_o = 1.0 + o_cls_bonus.get("xp_pct", 0) / 100
         xp_reduction_o = int(nextval * mage_mult_o)
         if has_prestige_xp_bonus(opp):
@@ -270,8 +269,8 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
         if o_dealt.healing > 0:
             backstab_str_o += f"\n🩸 +{o_dealt.healing} HP"
         if o_dealt.poison_damage > 0:
-            backstab_str_p += f"\n☣️ -{o_dealt.poison_damage} HP" if p_lang == "en" else f"\n☣️ -{o_dealt.poison_damage} HP"
-            backstab_str_o += f"\n☣️ -{o_dealt.poison_damage} HP" if o_lang == "en" else f"\n☣️ -{o_dealt.poison_damage} HP"
+            backstab_str_p += f"\n☣️ -{o_dealt.poison_damage} HP"
+            backstab_str_o += f"\n☣️ -{o_dealt.poison_damage} HP"
 
         # ON_KILL for winner (opp)
         kill_gold_o, kill_xp_o, kill_res_o = await PassiveSkillRegistry.trigger_on_kill(
@@ -289,7 +288,7 @@ async def challenge_opp(player: Player, opp: Optional[Player] = None) -> tuple[s
         o_gold_line = f"\n💰 Gold: +{real_gold + kill_gold_o}\n"
         win_duel_progress_uid = opp
 
-        from plugins.monsters import invalidate_dps_cache, MonsterEncountersPlugin
+        from plugins.monsters import MonsterEncountersPlugin, invalidate_dps_cache
         invalidate_dps_cache(opp.uid)
         racial_aid_o = cfg.RACIAL_ACTIVE_SKILLS.get(opp.race or "")
         if racial_aid_o:

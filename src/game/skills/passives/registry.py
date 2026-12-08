@@ -3,17 +3,12 @@ game/skills/passives/registry.py — регистрация и управлен�
 """
 import json
 import time
-import random
 from pathlib import Path
-from typing import Optional
 
 import config as cfg
-from db import PlayerPassive, Player, database
+from db import Player, PlayerPassive, database
 
-from .base import (
-    PassiveRegistry, PassiveTrigger, PassiveType,
-    PassiveContext, PassiveResult, xp_threshold_for_level
-)
+from .base import PassiveContext, PassiveRegistry, PassiveResult, PassiveTrigger, PassiveType, xp_threshold_for_level
 
 PASSIVES_JSON = Path(__file__).parent.parent.parent.parent / "data" / "passives.json"
 
@@ -144,8 +139,6 @@ class PassiveSkillRegistry:
         name = effect.get_name(lang)
         return True, (
             f"⬆ {effect.icon} {name} Lv.{passive.level}!"
-            if lang != "en"
-            else f"⬆ {effect.icon} {name} Lv.{passive.level}!"
         )
 
     @classmethod
@@ -516,7 +509,7 @@ class PassiveSkillRegistry:
         return dodge_success, first_strike, result
     
     @classmethod
-    async def get_passive_info(cls, player: Player, passive_id: str) -> Optional[PlayerPassive]:
+    async def get_passive_info(cls, player: Player, passive_id: str) -> PlayerPassive | None:
         return await PlayerPassive.objects.filter(
             player_uid=player.uid,
             passive_id=passive_id

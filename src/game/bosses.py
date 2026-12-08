@@ -3,20 +3,16 @@ game/bosses.py — система боссов
 Встречи с боссами на карте, бои, лут, штрафы
 """
 import asyncio
-import datetime
 import json
 import logging
-import math
 import random
 from pathlib import Path
-from typing import Optional
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import config as cfg
-from db import Boss, Player, database
 from bot import ctime, send_to_players
-from core.cache import TTLCache
+from db import Boss, Player, database
 
 BOSSES_FILE = Path(__file__).parent.parent / "data" / "bosses.json"
 
@@ -282,7 +278,7 @@ async def ensure_bosses_available() -> bool:
         return False
 
 
-async def get_boss_at(x: int, y: int) -> Optional[tuple]:
+async def get_boss_at(x: int, y: int) -> tuple | None:
     """
     Проверить, находится ли игрок в зоне босса.
     Возвращает (boss, zone_type) где zone_type:
@@ -308,7 +304,7 @@ def get_total_dps_from_equipment(equipment: dict) -> int:
     if not equipment:
         return 0
     total = 0
-    for slot, item in equipment.items():
+    for _k, item in equipment.items():
         if isinstance(item, dict):
             total += item.get("dps", 0)
     return total
@@ -328,7 +324,7 @@ def get_equipment_quality_rank(equipment: dict) -> int:
         "Unique": 7,
     }
     max_rank = 1
-    for slot, item in equipment.items():
+    for _k, item in equipment.items():
         if isinstance(item, dict):
             rank = rank_map.get(item.get("rank", "Common"), 1)
             if rank > max_rank:
@@ -394,8 +390,8 @@ async def send_boss_encounter_alert(bot, player: Player, boss: Boss, zone_type: 
     if not getattr(player, 'online', True):
         return False
 
-    import time
     import json as json_module
+    import time
     
     if lang is None:
         lang = "ru"
@@ -505,7 +501,7 @@ async def send_boss_encounter_alert(bot, player: Player, boss: Boss, zone_type: 
                 await bot.delete_message(chat_id=player.uid, message_id=msg_obj.message_id)
             except Exception:
                 pass
-        asyncio.create_task(_del_boss_msg())
+        asyncio.create_task(_del_boss_msg())  # noqa: RUF006 — fire-and-forget, задача живёт до завершения
 
         state_ctx = set_boss_cooldown(state_ctx, boss.boss_id, now)
         player.state_context = json_module.dumps(state_ctx)
@@ -523,7 +519,7 @@ async def send_boss_encounter_alert(bot, player: Player, boss: Boss, zone_type: 
             await bot.delete_message(chat_id=player.uid, message_id=msg_obj.message_id)
         except Exception:
             pass
-    asyncio.create_task(_del_boss_auto_msg())
+    asyncio.create_task(_del_boss_auto_msg())  # noqa: RUF006 — fire-and-forget, задача живёт до завершения
     
     state_ctx = set_boss_cooldown(state_ctx, boss.boss_id, now)
     player.state_context = json_module.dumps(state_ctx)
@@ -577,7 +573,7 @@ def _format_battle_rounds(rounds: list, player: Player, boss: Boss, player_hp: i
         if "passive_reflect" in r:
             line += f"\n  🔥 Отражено: -{r['passive_reflect']} HP" if lang != "en" else f"\n  🔥 Reflected: -{r['passive_reflect']} HP"
         if "player_crit" in r:
-            line += f"\n  ⚡ КРИТ ИГРОКА!" if lang != "en" else "\n  ⚡ PLAYER CRIT!"
+            line += "\n  ⚡ КРИТ ИГРОКА!" if lang != "en" else "\n  ⚡ PLAYER CRIT!"
         if "player_passive_dealt" in r:
             line += f"\n  {r['player_passive_dealt']}"
         if "player_heal_on_dealt" in r:
@@ -589,7 +585,7 @@ def _format_battle_rounds(rounds: list, player: Player, boss: Boss, player_hp: i
         if "passive_on_dealt" in r:
             line += f"\n  {r['passive_on_dealt']}"
         if "passive_crit" in r:
-            line += f"\n  💥 КРИТ!" if lang != "en" else "\n  💥 CRIT!"
+            line += "\n  💥 КРИТ!" if lang != "en" else "\n  💥 CRIT!"
         if "passive_reflect_dealt" in r:
             line += f"\n  🔥 Отражено: -{r['passive_reflect_dealt']} HP" if lang != "en" else f"\n  🔥 Reflected: -{r['passive_reflect_dealt']} HP"
         if "player_passive_taken" in r:
@@ -610,6 +606,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
     Returns: True если победил, False если проиграл.
     """
     import time
+
     import config as cfg
     now = int(time.time())
 
@@ -910,7 +907,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
         player.state_context = json_module.dumps(state_ctx)
         await player.update(_columns=["state_context"])
 
-        bonus_gold, bonus_xp, kill_res = await PassiveSkillRegistry.trigger_on_kill(
+        bonus_gold, bonus_xp, _kill_res = await PassiveSkillRegistry.trigger_on_kill(
             player, boss.level, boss_dps, val
         )
         val += bonus_xp
@@ -919,7 +916,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
             player.nextxp = max(player.currentxp + 1, player.nextxp - bonus_xp)
 
         # Prestige бонус для XP (включая пассивки)
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         additional_xp = 0
         if has_prestige_xp_bonus(player):
             prestige_mult = get_prestige_xp_multiplier(player)
@@ -931,7 +928,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
         # Base gold reward + passive gold + prestige
         base_gold = max(1, int(boss_dps * diff_mult["xp_bonus"] * 0.3))
         total_gold = base_gold + bonus_gold
-        from plugins.vip_shop import has_prestige_gold_bonus, get_prestige_gold_multiplier
+        from plugins.vip_shop import get_prestige_gold_multiplier, has_prestige_gold_bonus
         if has_prestige_gold_bonus(player):
             total_gold = int(total_gold * get_prestige_gold_multiplier(player))
         if total_gold > 0:
@@ -995,7 +992,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"━━━ Раунды ({len(rounds)}) ━━━",
                 rounds_str,
                 "",
-                f"🏆 <b>НАГРАДА:</b>",
+                "🏆 <b>НАГРАДА:</b>",
             ])
             msg += "\n" + loot_msg
             msg += f"\n💰 Gold: +{total_gold}"
@@ -1014,7 +1011,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"━━━ Rounds ({len(rounds)}) ━━━",
                 rounds_str,
                 "",
-                f"🏆 <b>REWARD:</b>",
+                "🏆 <b>REWARD:</b>",
             ])
             msg += "\n" + loot_msg
             msg += f"\n💰 Gold: +{total_gold}"
@@ -1137,7 +1134,6 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
 
 async def award_boss_loot(player: Player, boss: Boss, lang: str = "ru") -> str:
     """Выдать лут с босса."""
-    import time
     
     equipment = boss.equipment
     weapon = equipment.get("weapon", {})
@@ -1153,7 +1149,7 @@ async def award_boss_loot(player: Player, boss: Boss, lang: str = "ru") -> str:
         player_weapon["dps"] = new_dps
         player_weapon["condition"] = "Улучшенный"
         player_weapon["condition_en"] = "Upgraded"
-        setattr(player, "weapon", player_weapon)
+        player.weapon = player_weapon
         player.sync_max_hp_mp()
         await player.update(_columns=["weapon", "max_hp", "max_mp"])
         
@@ -1316,7 +1312,7 @@ async def format_boss_list(lang: str = "ru") -> str:
     return "\n".join(lines)
 
 
-async def get_nearby_boss(player: Player) -> Optional[Boss]:
+async def get_nearby_boss(player: Player) -> Boss | None:
     """Получить ближайшего доступного босса."""
     boss = await Boss.objects.filter(defeated=False).all()
     

@@ -63,6 +63,8 @@ services:
       - http_proxy=http://127.0.0.1:8080
       - https_proxy=http://127.0.0.1:8080
       - TELEGRAM_PROXY=${TELEGRAM_PROXY:-}
+      - TELEGRAM_TIMEOUT=${TELEGRAM_TIMEOUT:-15}          # HTTP timeout to Telegram API, seconds
+      - TELEGRAM_BOOTSTRAP_RETRIES=${TELEGRAM_BOOTSTRAP_RETRIES:-3}
       - DBTYPE=postgresql+asyncpg
       - DBUSER=autorpg
       - "DBPASS=${DBPASS:-autorpg_pass}"  # ⚠️ Override via .env for production!

@@ -2,10 +2,11 @@
 game/factories.py — Паттерн Фабрика для создания мобов
 Позволяет добавлять новых монстров без изменения основного кода
 """
-import random
 import json
-from pathlib import Path
+import random
 from abc import ABC, abstractmethod
+from pathlib import Path
+from typing import ClassVar
 
 
 class IMonster(ABC):
@@ -109,7 +110,7 @@ class MonsterFactory:
     """Фабрика монстров — создаёт экземпляры по ID"""
     
     _config = None
-    _custom_classes: dict[str, type] = {}
+    _custom_classes: ClassVar[dict[str, type]] = {}
     
     @classmethod
     def get_config(cls) -> MonsterConfig:
@@ -157,7 +158,7 @@ class MonsterFactory:
 
 class Monster(IMonster):
     """Реализация монстра из конфига"""
-    __slots__ = ('_id', '_level', '_name_ru', '_name_en', '_dps', '_xp', '_rank', '_variant', '_is_party')
+    __slots__ = ('_dps', '_id', '_is_party', '_level', '_name_en', '_name_ru', '_rank', '_variant', '_xp')
     
     def __init__(self, monster_id: str, player_level: int, 
                  name_ru: str, name_en: str,
@@ -205,7 +206,7 @@ class Monster(IMonster):
 
 class BossDragon(IMonster):
     """Босс Дракон — переопределяет логику"""
-    __slots__ = ('_level', '_name_ru', '_name_en', '_dps', '_xp', '_rank')
+    __slots__ = ('_dps', '_level', '_name_en', '_name_ru', '_rank', '_xp')
     
     def __init__(self, player_level: int):
         self._level = player_level * 3

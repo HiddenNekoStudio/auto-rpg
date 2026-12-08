@@ -12,8 +12,8 @@ import logging
 import time
 
 import config as cfg
-from db import Player, ArenaRun, database
-from game.hunting import generate_hunt_monster, make_miniboss, auto_resolve_hunt_battle, calc_hunt_reward
+from db import ArenaRun, Player, database
+from game.hunting import auto_resolve_hunt_battle, calc_hunt_reward, generate_hunt_monster, make_miniboss
 
 logger = logging.getLogger(__name__)
 

@@ -129,7 +129,7 @@ def stats_text(player, lang: str) -> str:
     lines = [_tr(lang, "💪 <b>Характеристики</b>", "💪 <b>Stats</b>"), ""]
     for stat, value in read_stats(player).items():
         ru, en, effect = _STAT_LABELS[stat]
-        bonus = int(round(stat_bonus(value) * 100))
+        bonus = round(stat_bonus(value) * 100)
         suffix = f" — {effect} +{bonus}%" if effect else _tr(lang, " — копится", " — accumulating")
         lines.append(f"{STAT_ICONS[stat]} {_tr(lang, ru, en)}: <b>{value}</b>{suffix}")
     lines += ["", _tr(lang, "+1 очко за каждый уровень.", "+1 point per level.")]

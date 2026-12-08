@@ -6,15 +6,26 @@ import json
 import logging
 import os
 import time
+
 from aiohttp import web
+
+import config as cfg
 from db import (
-    Player, Boss, PlayerPassive, PlayerActiveSkill, StarPurchase,
-    PlayerPet, DungeonRun, ArenaRun, ClanBoss, Clan, ClanMember,
-    RaidBoss, RaidBossHit,
+    ArenaRun,
+    Boss,
+    Clan,
+    ClanBoss,
+    ClanMember,
+    DungeonRun,
+    Player,
+    PlayerActiveSkill,
+    PlayerPassive,
+    PlayerPet,
+    RaidBoss,
+    StarPurchase,
     database,
 )
-from health import _bot_instance, _db_connected, _tick_count, _last_tick_time, _last_idle_tick_time
-import config as cfg
+from health import _bot_instance, _db_connected, _last_idle_tick_time, _last_tick_time, _tick_count
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +60,8 @@ async def handle_stats(request):
                 COALESCE(SUM(total_idle_seconds), 0)::bigint as total_idle_all,
                 COALESCE(SUM(total_offline_seconds), 0)::bigint as total_offline_all,
                 COALESCE(SUM(CASE WHEN idle_since > 0 THEN :now_ts - idle_since ELSE 0 END), 0)::bigint as current_idle_seconds,
-                COALESCE(SUM(CASE WHEN online AND last_online_at > 0 THEN :now_ts - last_online_at ELSE 0 END), 0)::bigint as current_online_seconds,
+                COALESCE(SUM(CASE WHEN online AND last_online_at > 0 THEN :now_ts - last_online_at ELSE 0 END), 0)
+                ::bigint as current_online_seconds,
                 COALESCE(SUM(CASE WHEN created > 0 THEN :now_ts - created ELSE 0 END), 0)::bigint as total_age,
                 COUNT(*)::bigint as player_count
             FROM users

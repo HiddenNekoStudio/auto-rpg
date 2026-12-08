@@ -5,8 +5,9 @@ test_raid_boss.py — мировой рейд-босс:
 - авто-вклад урона по кулдауну
 - победа и награды вкладчикам
 """
+import asyncio
 import time
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from game import raid_boss as rb
 
@@ -183,9 +184,6 @@ def test_battle_hub_nav_row():
     cbs = [b.callback_data for b in last_row]
     assert "menu_profile" in cbs
     assert "menu_back" in cbs
-
-
-import asyncio
 
 
 def run_async(fn, *args):

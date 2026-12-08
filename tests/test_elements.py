@@ -6,8 +6,8 @@ test_elements.py — элементы и DoT:
 - hunting-монстр несёт element и type
 """
 import config as cfg
-from game import combat
 from core import loot
+from game import combat
 from game.hunting import generate_hunt_monster
 
 

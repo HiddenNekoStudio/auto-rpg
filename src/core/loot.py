@@ -4,13 +4,12 @@ core/loot.py — Генератор предметов (чистая логик�
 Не зависит от Telegram API или базы данных.
 Содержит только формулы и логику генерации предметов.
 """
+import json
 import math
 import random
-from typing import Optional
 from pathlib import Path
 
 import config
-
 
 # ─────────────────────────────────────────────
 # Data tables (все данные предметов)
@@ -210,8 +209,6 @@ RARITY_MULT = {
 # Core функции
 # ─────────────────────────────────────────────
 
-import json
-
 _SETS_CACHE: dict | None = None
 
 
@@ -398,8 +395,8 @@ async def maybe_drop_gem(player_uid: int) -> str | None:
     """Шанс дропа камня в инвентарь игрока. Возвращает gem_id или None."""
     if random.random() > config.GEM_DROP_CHANCE:
         return None
-    from game.gems import random_gem
     from db import PlayerGem
+    from game.gems import random_gem
     gem_id = random_gem()
     if not gem_id:
         return None
@@ -409,15 +406,15 @@ async def maybe_drop_gem(player_uid: int) -> str | None:
 
 __all__ = [
     "CONDITIONS",
-    "QUALITIES",
     "PREFIXES",
-    "SUFFIXES",
+    "QUALITIES",
+    "RARITY_MULT",
     "SLOTS_DATA",
     "SLOT_BASE_STATS",
-    "RARITY_MULT",
+    "SUFFIXES",
     "generate_item_data",
-    "is_item_better",
     "get_random_slot",
+    "is_item_better",
     "is_rare_drop",
     "maybe_drop_gem",
 ]

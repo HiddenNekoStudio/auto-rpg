@@ -12,25 +12,25 @@ import json
 import logging
 import random
 import time
-from typing import Any, Optional
+from typing import Any
+
 from telegram import Bot
 
 import config as cfg
-from db import Player, database
+import game.combat as game_combat
 from bot import ctime, item_string
 from core.cache import TTLCache
-from core.monsters import monster_list, monster_list_en
+from db import Player, database
+from game.combat import monster_lifesteal
+from game.hunting import is_hunting
 from plugins.base import GamePlugin, PluginMetadata
 from plugins.registry import PluginRegistry
-from game.hunting import is_hunting
-from game.combat import monster_lifesteal
-import game.combat as game_combat
 
 logger = logging.getLogger(__name__)
 
 # DPS — единый расчёт/кэш в core/dps.py. Ре-экспорт для существующих импортов
 # (game/hunting.py делает `from plugins.monsters import invalidate_dps_cache`).
-from core.dps import get_total_dps, invalidate_dps_cache  # noqa: E402,F401
+from core.dps import get_total_dps, invalidate_dps_cache  # noqa: E402
 
 # Активные навыки монстров для раундового боя
 MONSTER_COMBAT_SKILLS = [
@@ -86,7 +86,7 @@ _RANK_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 
 
 def _create_quest_target(monster_id: str, player_level: int, allowed_types,
-                         max_rank: str, min_rank: Optional[str]):
+                         max_rank: str, min_rank: str | None):
     """Монстр-цель квеста, если он подходит биому и рангу; иначе None."""
     from game.factories import MonsterFactory
 
@@ -126,7 +126,7 @@ class MonsterEncountersPlugin(GamePlugin):
     async def on_unload(self) -> None:
         logger.info("MonsterEncounters plugin unloaded")
 
-    async def on_game_tick(self, tick_number: int, bot=None) -> Optional[str]:
+    async def on_game_tick(self, tick_number: int, bot=None) -> str | None:
         self._tick_counter += cfg.INTERVAL
 
         if self._tick_counter % 300 == 0:
@@ -146,7 +146,7 @@ class MonsterEncountersPlugin(GamePlugin):
         player_uid: int,
         action: str,
         data: dict[str, Any]
-    ) -> Optional[str]:
+    ) -> str | None:
         return None
 
     def _get_total_dps(self, player: Player) -> int:
@@ -178,7 +178,7 @@ class MonsterEncountersPlugin(GamePlugin):
             if is_hunting(player):
                 logger.info(f"Player {uid} is hunting, skipping monster spawn")
                 continue
-            if uid in self._pending_fights and self._pending_fights[uid]:
+            if self._pending_fights.get(uid):
                 logger.info(f"Player {uid} already has pending fights, skipping")
                 continue
 
@@ -335,7 +335,7 @@ class MonsterEncountersPlugin(GamePlugin):
         except Exception:
             return 1.0, ""
 
-    async def _get_nearby_player_bonus(self, player: Player) -> tuple[float, Optional[str]]:
+    async def _get_nearby_player_bonus(self, player: Player) -> tuple[float, str | None]:
         try:
             nearby = await Player.objects.filter(
                 online=True,
@@ -391,8 +391,8 @@ class MonsterEncountersPlugin(GamePlugin):
 
     def _get_available_player_skills(self, player, cooldowns, current_round):
         """Активные навыки игрока, доступные в этом раунде."""
-        from game.skills.base import SkillRegistry
         import config as cfg
+        from game.skills.base import SkillRegistry
         available = []
         racial_skills = list(cfg.RACIAL_ACTIVE_SKILLS.values())
         player_racial = cfg.RACIAL_ACTIVE_SKILLS.get(player.race or "")
@@ -543,9 +543,10 @@ class MonsterEncountersPlugin(GamePlugin):
 
         # Ensure racial skill DB records exist (for existing players)
         if player.race:
-            import config as cfg
-            from db import PlayerPassive, PlayerActiveSkill
             import time
+
+            import config as cfg
+            from db import PlayerActiveSkill, PlayerPassive
             racial_pid = cfg.RACIAL_PASSIVES.get(player.race)
             if racial_pid:
                 exists = await PlayerPassive.objects.filter(
@@ -578,7 +579,7 @@ class MonsterEncountersPlugin(GamePlugin):
         monster_level = max(1, monster.level)
 
         # PQ3: уровневый префикс по разнице уровней + именные элитки 1/25
-        from game.monster_prefixes import level_prefix, generate_named_monster, is_named_elite
+        from game.monster_prefixes import generate_named_monster, is_named_elite, level_prefix
         base_display = monster.get_display_name(lang)
         is_named = is_named_elite()
         if is_named:
@@ -966,7 +967,7 @@ class MonsterEncountersPlugin(GamePlugin):
             if "first_strike" in r:
                 line += "\n  ⚡ *First Strike!*" if lang == "en" else "\n  ⚡ *Первая атака!*"
             if "fury_ult" in r:
-                line += "\n  🔥 *FURY ULT!* ×{}".format(cfg.FURY_ULT_MULT)
+                line += f"\n  🔥 *FURY ULT!* ×{cfg.FURY_ULT_MULT}"
             if "element_weak" in r:
                 el = r["element_weak"]
                 el_name = cfg.ELEMENT_NAMES_RU.get(el, el) if lang == "ru" else cfg.ELEMENT_NAMES_EN.get(el, el)
@@ -999,7 +1000,7 @@ class MonsterEncountersPlugin(GamePlugin):
             if "stunned_skip" in r:
                 line += "\n  💫 *STUNNED!*" if lang == "en" else "\n  💫 *ОГЛУШЕН!*"
             if "dot" in r:
-                line += f"\n  ☠️ *DoT:* -{r['dot']} HP" if lang == "en" else f"\n  ☠️ *DoT:* -{r['dot']} HP"
+                line += f"\n  ☠️ *DoT:* -{r['dot']} HP"
             if "monster_lifesteal" in r:
                 line += f"\n  🩸 *Vampirism:* +{r['monster_lifesteal']} HP" if lang == "en" else f"\n  🩸 *Вампиризм:* +{r['monster_lifesteal']} HP"
             if "poison" in r:
@@ -1082,7 +1083,7 @@ class MonsterEncountersPlugin(GamePlugin):
                 player.nextxp = max(player.currentxp + 1, player.nextxp - bonus_xp)
 
             # Prestige бонус XP на всю сумму (база + регион + пассивки)
-            from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+            from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
             if has_prestige_xp_bonus(player):
                 prestige_mult = get_prestige_xp_multiplier(player)
                 additional_xp = int(effective_val * (prestige_mult - 1.0))
@@ -1093,7 +1094,7 @@ class MonsterEncountersPlugin(GamePlugin):
             passive_kill_msg = f"\n{kill_res.message}" if kill_res.triggered and kill_res.message else ""
 
             # Prestige бонус Gold
-            from plugins.vip_shop import has_prestige_gold_bonus, get_prestige_gold_multiplier
+            from plugins.vip_shop import get_prestige_gold_multiplier, has_prestige_gold_bonus
             if has_prestige_gold_bonus(player):
                 prestige_mult = get_prestige_gold_multiplier(player)
                 gold_reward = int(gold_reward * prestige_mult)
@@ -1118,9 +1119,9 @@ class MonsterEncountersPlugin(GamePlugin):
             elif variant == "elite":
                 extra_lines.append("⭐ *ELITE!*" if lang == "en" else "⭐ *ЭЛИТА!*")
             if is_party:
-                extra_lines.append("👥 *ГРУППОВОЙ МОНСТР!*" if lang == "en" else "👥 *ГРУППОВОЙ МОНСТР!*")
+                extra_lines.append("👥 *ГРУППОВОЙ МОНСТР!*")
                 if nearby_name:
-                    extra_lines.append(f"👤 +{nearby_name} помогает в бою!" if lang == "en" else f"👤 +{nearby_name} помогает в бою!")
+                    extra_lines.append(f"👤 +{nearby_name} помогает в бою!")
             if region_mult > 1.0:
                 pct = int((region_mult - 1) * 100)
                 extra_lines.append(f"{region_emoji} {'Region: +' if lang == 'en' else 'Регион: +'}{pct}%")
@@ -1294,7 +1295,7 @@ class MonsterEncountersPlugin(GamePlugin):
         await send_to_players(bot, msg, player_uids=[player.uid])
 
         # Deferred skill XP (batch after combat to reduce DB queries)
-        for p_uid, skill_name in _pending_skill_xp:
+        for _uid, skill_name in _pending_skill_xp:
             await self._add_active_skill_xp(player, skill_name)
 
         outcome = "won" if player_won else "lost"

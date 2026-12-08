@@ -99,7 +99,7 @@ def _racial_skill_lines(race: str, lang: str) -> list[str]:
     lines = []
     passive_id = cfg.RACIAL_PASSIVES.get(race)
     if passive_id:
-        from game.skills.passives import init_passives, PassiveRegistry
+        from game.skills.passives import PassiveRegistry, init_passives
         init_passives()
         eff = PassiveRegistry.get(passive_id)
         if eff:

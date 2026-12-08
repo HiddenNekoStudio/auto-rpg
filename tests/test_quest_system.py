@@ -7,11 +7,11 @@ test_quest_system.py - Юнит-тесты для системы квестов 
     pytest tests/test_quest_system.py --cov=src --cov-report=html
 """
 
-import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
-from datetime import datetime
-import sys
 import os
+import sys
+from unittest.mock import MagicMock
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
@@ -254,7 +254,7 @@ class TestGenerateQuest:
         """Проверяет генерацию текста квеста"""
         from data.quests import generate_quest_text
 
-        title, desc = generate_quest_text('kill_monster', 'undead', 5, None, 'ru')
+        title, _desc = generate_quest_text('kill_monster', 'undead', 5, None, 'ru')
 
         assert 'Убить 5' in title
         assert '5' in title
@@ -307,7 +307,7 @@ class TestQuestConfig:
         """Проверяет значения конфигов"""
         from data.quest_config import QUEST_TYPE_CONFIG
 
-        for qtype, config in QUEST_TYPE_CONFIG.items():
+        for config in QUEST_TYPE_CONFIG.values():
             assert config.max_active > 0
             assert config.cooldown_minutes >= 0
 
@@ -423,7 +423,7 @@ class TestIntegration:
         """Проверяет лимиты типов квестов"""
         from data.quest_config import QUEST_TYPE_CONFIG
 
-        for qtype, config in QUEST_TYPE_CONFIG.items():
+        for config in QUEST_TYPE_CONFIG.values():
             assert config.max_active > 0
             assert config.deadline_hours is None or config.deadline_hours > 0
 

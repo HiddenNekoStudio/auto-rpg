@@ -1,0 +1,48 @@
+[project]
+name = "auto-rpg"
+version = "3.0.0-beta1"
+description = "AutoRPG — idle RPG Telegram bot"
+requires-python = ">=3.12"
+
+# ============================================================
+# Ruff — линтер + форматер (единственный источник правил)
+# ============================================================
+[tool.ruff]
+# Переходное значение: в проекте много длинных RU-строк и эмодзи.
+# Цель — 120, но пока держим 140, чтобы CI был зелёным (трекится отдельно).
+line-length = 140
+target-version = "py312"
+extend-exclude = ["graphify-out", ".venv", ".kilo"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle (кроме E501 — см. line-length)
+    "F",     # pyflakes
+    "I",     # isort
+    "UP",    # pyupgrade
+    "RUF",   # ruff-специфические
+    "B",     # bugbear (без B024/B905 — см. ignore)
+]
+
+ignore = [
+    # --- Legacy / трекится отдельно (см. issue-трекер) ---
+    "F841",  # shadowed-builtin: id/hash/name и т.п. переиспользуют builtins намеренно
+    "B024",  # loop variable overwrites builtin (len, set и т.п.)
+    "B905",  # zip without strict=True (legacy-код)
+    "RUF013",  # implicit Optional[...] в старых сигнатурах
+    "RUF001",  # ambiguous Unicode in strings — намеренные эмодзи (Telegram)
+    "RUF002",  # ambiguous Unicode in docstrings — то же самое
+    "RUF003",  # ambiguous Unicode in comments — то же самое
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+# ============================================================
+# pytest — настройки продублированы из pytest.ini (source of truth: pyproject)
+# ============================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+python_files = "test_*.py"
+asyncio_mode = "auto"

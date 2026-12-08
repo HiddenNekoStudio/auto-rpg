@@ -4,14 +4,15 @@ core/cache.py — TTL Cache для управления памятью
 """
 import asyncio
 import time
-from typing import TypeVar, Generic, Optional, Callable
 from collections import OrderedDict
+from collections.abc import Callable
 from functools import wraps
+from typing import TypeVar
 
 T = TypeVar('T')
 
 
-class TTLCache(Generic[T]):
+class TTLCache[T]:
     """
     Кэш с автоматическим TTL (Time-To-Live).
     Автоматически очищает просроченные записи.
@@ -48,7 +49,7 @@ class TTLCache(Generic[T]):
         
         return len(expired)
     
-    def get(self, key: str) -> Optional[T]:
+    def get(self, key: str) -> T | None:
         """Получить значение из кэша. None если не найдено или истекло."""
         now = time.monotonic()
         

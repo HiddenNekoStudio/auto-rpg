@@ -4,13 +4,13 @@ game/events.py — случайные события
 """
 
 import random
+
 from telegram import Bot
 
-import config as cfg
+from bot import ctime, item_string, readfile, send_to_players
 from db import Player, database
-from loot import get_item
-from bot import ctime, item_string, send_to_players, readfile
 from i18n import t
+from loot import get_item
 
 
 async def randomevent(bot: Bot, player: Player):
@@ -26,7 +26,7 @@ async def randomevent(bot: Bot, player: Player):
     val = int((random.randint(4, 6) / alvar) * (player.nextxp - player.currentxp))
 
     if event_choice == "gevent":
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         if has_prestige_xp_bonus(player):
             val = int(val * get_prestige_xp_multiplier(player))
         player.nextxp -= val
@@ -43,7 +43,7 @@ async def randomevent(bot: Bot, player: Player):
         detail = t(lang, "bevent_detail", time=ctime(val, lang), level=player.level + 1, next=ctime(player.nextxp - player.currentxp, lang))
     else:  # hog — очень редкое
         val = int((10 + random.randint(1, 8)) / alvar * player.nextxp)
-        from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+        from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
         if has_prestige_xp_bonus(player):
             val = int(val * get_prestige_xp_multiplier(player))
         player.nextxp -= val

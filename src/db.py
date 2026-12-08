@@ -9,7 +9,6 @@ db.py - модели базы данных через ormar
 
 import logging
 from datetime import datetime
-from contextlib import asynccontextmanager
 from urllib.parse import quote_plus
 
 import databases
@@ -17,7 +16,6 @@ import ormar
 import sqlalchemy
 
 import config as cfg
-
 
 # ── Connection Pool Settings ────────────────────
 POOL_SIZE = 20

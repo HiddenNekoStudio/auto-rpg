@@ -8,14 +8,14 @@ handlers/daily.py — ежедневные награды (ретеншн)
 import random
 import time
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
-from db import Player, database
-from i18n import t
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
+from db import Player, database
+from i18n import t
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)
 
@@ -98,7 +98,7 @@ async def _claim(player, lang: str) -> tuple[str, bool]:
 
     clan_bonus = 0
     try:
-        from db import ClanMember, Clan
+        from db import Clan, ClanMember
         from handlers.clans import _daily_bonus
         cm = await ClanMember.objects.filter(player_uid=player.uid).get_or_none()
         if cm:

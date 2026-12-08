@@ -4,57 +4,58 @@ plugins/__init__.py — Plugins package
 Plugin-friendly архитектура для расширения функциональности.
 """
 from .base import GamePlugin, PluginContext, PluginMetadata, PluginState
-from .registry import PluginRegistry, create_simple_plugin
 from .monsters import MonsterEncountersPlugin
 from .passive_skills import PassiveSkillsPlugin
+from .registry import PluginRegistry, create_simple_plugin
 from .shop import (
-    register_shop_handlers,
-    show_shop_menu,
-    get_shop_chests,
-    default_shop_chests,
-    shop_t,
     build_shop_keyboard,
+    default_shop_chests,
+    get_shop_chests,
+    register_shop_handlers,
+    shop_t,
+    show_shop_menu,
 )
 from .vip_shop import (
+    build_vip_keyboard,
+    default_vip_items,
+    get_speed_multiplier,
+    get_vip_items,
+    get_xp_multiplier,
+    has_active_protect,
+    has_active_speed_boost,
+    has_active_xp_boost,
     register_vip_handlers,
     show_vip_menu,
-    get_vip_items,
-    default_vip_items,
     vip_t,
-    build_vip_keyboard,
-    has_active_xp_boost,
-    has_active_speed_boost,
-    has_active_protect,
-    get_xp_multiplier,
-    get_speed_multiplier,
 )
 
 __all__ = [
     "GamePlugin",
-    "PluginContext", 
-    "PluginMetadata",
-    "PluginState",
-    "PluginRegistry",
-    "create_simple_plugin",
     # Monster encounters
     "MonsterEncountersPlugin",
+    "PassiveSkillsPlugin",
+    "PluginContext",
+    "PluginMetadata",
+    "PluginRegistry",
+    "PluginState",
+    "build_shop_keyboard",
+    "build_vip_keyboard",
+    "create_simple_plugin",
+    "default_shop_chests",
+    "default_vip_items",
+    "get_shop_chests",
+    "get_speed_multiplier",
+    "get_vip_items",
+    "get_xp_multiplier",
+    "has_active_protect",
+    "has_active_speed_boost",
+    "has_active_xp_boost",
     # Gold shop
     "register_shop_handlers",
-    "show_shop_menu",
-    "get_shop_chests",
-    "default_shop_chests",
-    "shop_t",
-    "build_shop_keyboard",
     # VIP shop
     "register_vip_handlers",
+    "shop_t",
+    "show_shop_menu",
     "show_vip_menu",
-    "get_vip_items",
-    "default_vip_items",
     "vip_t",
-    "build_vip_keyboard",
-    "has_active_xp_boost",
-    "has_active_speed_boost",
-    "has_active_protect",
-    "get_xp_multiplier",
-    "get_speed_multiplier",
 ]

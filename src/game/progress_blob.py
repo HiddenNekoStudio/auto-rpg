@@ -7,7 +7,8 @@ game/progress_blob.py — безопасное изменение JSON-блоб�
 """
 import json
 import logging
-from typing import Callable, Optional, TypeVar
+from collections.abc import Callable
+from typing import TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -25,9 +26,9 @@ def load_progress(raw) -> dict:
         return {}
 
 
-async def mutate_progress(
+async def mutate_progress[T](
     player, mutator: Callable[[dict], tuple[dict, T]]
-) -> Optional[T]:
+) -> T | None:
     """Применить mutator(progress) -> (new_progress, result) через CAS.
 
     Возвращает result либо None, если CAS не удался за CAS_RETRIES попыток.

@@ -5,20 +5,21 @@ handlers/admin.py — скрытые административные коман
 управление монстрами и боссами, настройки сервера (таймаут, интервал тика),
 а также массовую рассылку сообщений.
 """
-import random
 import asyncio
-from datetime import datetime
 import logging
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+import random
+from datetime import datetime
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.error import NetworkError, RetryAfter, TimedOut
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, ContextTypes
-from telegram.ext.filters import Command
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
-from db import Player, Quest, Boss
+from bot import ctime, item_string, send_to_players
+from db import Boss, Player, Quest
 from loot import get_item
-from bot import item_string, ctime, send_to_players
-from game import monsters as monster_module
+
+logger = logging.getLogger(__name__)
 
 
 def validate_admin_args(uid_str: str, amount_str: str = None,
@@ -493,7 +494,8 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
 async def cmd_admin_find(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_find <имя или uid>"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_find <имя или uid>", parse_mode="Markdown")
         return
@@ -524,7 +526,8 @@ async def cmd_admin_find(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_level(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_level <uid> <+N или N>"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         await update.message.reply_text("Использование: /admin\\_level <uid> <+N>", parse_mode="Markdown")
         return
@@ -563,7 +566,8 @@ async def cmd_admin_level(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_token(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_token <uid> [N] — выдать токены"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_token <uid> [кол-во]", parse_mode="Markdown")
         return
@@ -599,7 +603,8 @@ async def cmd_admin_token(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_onlinetime(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_onlinetime <uid> <минуты 1-60000>"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         await update.message.reply_text(
             "Использование: /admin\\_onlinetime <uid> <минуты>\nДиапазон: 1 — 60000 (≈1000 часов)",
@@ -632,7 +637,8 @@ async def cmd_admin_onlinetime(update: Update, context: ContextTypes.DEFAULT_TYP
 
 async def cmd_admin_timeout(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_timeout <секунды 60-86400>  — таймаут оффлайна"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         secs = cfg.OFFLINE_TIMEOUT
         mins = secs // 60
@@ -655,7 +661,8 @@ async def cmd_admin_timeout(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_interval(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_interval <секунды 1-60> — интервал игрового тика"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Текущий тик: *" + str(cfg.INTERVAL) + " сек*\n\n"
@@ -677,7 +684,8 @@ async def cmd_admin_interval(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 async def cmd_admin_timebase(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_timebase <секунды> — базовое время до уровня"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     lang = "ru"
     if not context.args:
         await update.message.reply_text(
@@ -700,7 +708,8 @@ async def cmd_admin_timebase(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 async def cmd_admin_timeexp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_timeexp <значение> — экспонента роста уровней"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Текущая TIME\\_EXP: *" + str(cfg.TIME_EXP) + "*\n\n"
@@ -724,7 +733,8 @@ async def cmd_admin_timeexp(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_broadcast <текст> — сообщение всем игрокам"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Использование: /admin\\_broadcast <текст>\n"
@@ -748,7 +758,8 @@ async def cmd_admin_broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def cmd_admin_allusers(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_allusers — сообщение всем игрокам (даже оффлайн)"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Использование: /admin\\_allusers <текст>",
@@ -771,7 +782,8 @@ async def cmd_admin_allusers(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 async def cmd_admin_kick(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_kick <uid> — выставить игрока оффлайн"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_kick <uid>", parse_mode="Markdown")
         return
@@ -793,7 +805,8 @@ async def cmd_admin_kick(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_wipe(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_wipe <uid> — сбросить прогресс игрока"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Использование: /admin\\_wipe <uid>\n"
@@ -826,7 +839,8 @@ async def cmd_admin_wipe(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_delete <uid> — удалить игрока"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_delete <uid>", parse_mode="Markdown")
         return
@@ -848,7 +862,8 @@ async def cmd_admin_delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_heal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_heal <uid> — восстановить HP игрока"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_heal <uid>", parse_mode="Markdown")
         return
@@ -877,7 +892,8 @@ async def cmd_admin_heal(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_gold(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_gold <uid> [+N/-N] — изменить баланс золота"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         await update.message.reply_text("Использование: /admin\\_gold <uid> <+N/-N>", parse_mode="Markdown")
         return
@@ -914,7 +930,8 @@ async def cmd_admin_gold(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_xp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_xp <uid> [+N/-N] — изменить XP"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         await update.message.reply_text("Использование: /admin\\_xp <uid> <+N/-N>", parse_mode="Markdown")
         return
@@ -950,7 +967,8 @@ async def cmd_admin_xp(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_race(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_race <uid> <раса> — установить расу"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         races = ", ".join(cfg.RACES.keys())
         await update.message.reply_text(
@@ -988,7 +1006,8 @@ async def cmd_admin_race(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_drop(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_drop <uid>"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text("Использование: /admin\\_drop <uid>", parse_mode="Markdown")
         return
@@ -1001,7 +1020,7 @@ async def cmd_admin_drop(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not player:
         await update.message.reply_text("Игрок не найден.")
         return
-    item, slot, replaced = await get_item(player)
+    item, _slot, replaced = await get_item(player)
     upgrade = " УЛУЧШЕНИЕ!" if replaced else ""
     lang = player.lang or "ru"
     await update.message.reply_text(
@@ -1011,7 +1030,8 @@ async def cmd_admin_drop(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_setonline(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_setonline <uid> <0|1>"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if len(context.args) < 2:
         await update.message.reply_text("Использование: /admin\\_setonline <uid> <0|1>", parse_mode="Markdown")
         return
@@ -1035,7 +1055,8 @@ async def cmd_admin_setonline(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def cmd_admin_spawn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_spawn [uid] — вызвать монстра к игроку или всем онлайн"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     
     if not context.args:
         from game.monsters import spawn_all
@@ -1073,7 +1094,8 @@ async def cmd_admin_spawn(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_admin_spawnboss(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_spawnboss <uid> — вызвать босса к игроку"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Использование: /admin\\_spawnboss <uid>\n"
@@ -1103,7 +1125,6 @@ async def cmd_admin_spawnboss(update: Update, context: ContextTypes.DEFAULT_TYPE
         await update.message.reply_text("Нет доступных боссов.")
         return
     
-    import random
     boss = random.choice(bosses)
     await send_to_players(update.get_bot(),
         f"👹 *{boss.title}* появился поблизости!\n"
@@ -1117,8 +1138,8 @@ async def cmd_admin_spawnboss(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def cmd_admin_killboss(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_killboss — убить активного босса"""
-    if not is_admin(update.effective_user.id): return
-    import random
+    if not is_admin(update.effective_user.id):
+        return
     bosses = await Boss.objects.filter(defeated=False).all()
     if not bosses:
         await update.message.reply_text("Нет активного босса.")
@@ -1135,7 +1156,8 @@ async def cmd_admin_killboss(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 async def cmd_admin_event(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/admin_event <тип> — запустить событие"""
-    if not is_admin(update.effective_user.id): return
+    if not is_admin(update.effective_user.id):
+        return
     if not context.args:
         await update.message.reply_text(
             "Использование: /admin\\_event <тип>\n"

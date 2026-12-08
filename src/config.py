@@ -3,6 +3,7 @@ config.py - Telegram AutoRPG Configuration
 """
 import logging
 import os
+from functools import lru_cache
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -113,6 +114,14 @@ OFFLINE_TIMEOUT = _safe_int(os.getenv("OFFLINE_TIMEOUT"), 3600)
 
 # Интервал игрового тика (секунды). Менять осторожно — влияет на скорость прокачки
 INTERVAL = _safe_int(os.getenv("GAME_INTERVAL"), 5)
+
+# Таймауты запросов к Telegram API в секундах.
+# По умолчанию у python-telegram-bot 5с — этого мало, когда запрос идёт через прокси/VPN
+# (hysteria): при нестабильном VPN getMe/setMyCommands падали с TimedOut.
+TELEGRAM_TIMEOUT = _safe_int(os.getenv("TELEGRAM_TIMEOUT"), 15)
+# Сколько раз повторить загрузку бота (bootstrap) при сетевых ошибках на старте.
+# В PTB 22.x run_polling(bootstrap_retries=0) — одна попытка и краш: "Failed run number 0 of 0".
+TELEGRAM_BOOTSTRAP_RETRIES = _safe_int(os.getenv("TELEGRAM_BOOTSTRAP_RETRIES"), 3)
 # Базовое время до следующего уровня (секунды), 600 = 10 минут
 TIME_BASE = 600
 # Экспонента роста времени до следующего уровня
@@ -123,9 +132,6 @@ QUEST_REWARD = 0.90
 QUEST_PENALTY = 1.05
 # Размер карты
 MAP_SIZE = [1000, 1000]
-
-# ── Кэш для производительности ─────────────────
-from functools import lru_cache
 
 @lru_cache(maxsize=1024)
 def xp_for_level(level: int) -> int:
@@ -292,7 +298,8 @@ KINGDOM_BONUSES = {
 
 # Расы и их бонусы
 RACES = {
-    "human": {"ru": "👤 Человек", "en": "👤 Human",   "bonus": "🍀 20% избежать штрафа монстра · 💰 +15% золота / 20% avoid monster penalty · +15% gold"},
+    "human": {"ru": "👤 Человек", "en": "👤 Human",
+              "bonus": "🍀 20% избежать штрафа монстра · 💰 +15% золота / 20% avoid monster penalty · +15% gold"},
     "dwarf": {"ru": "⛏️ Гном",    "en": "⛏️ Dwarf",   "bonus": "🛡️ +20% защиты · ❤️ +10% макс. HP / +20% defense · +10% max HP"},
     "elf":   {"ru": "🌿 Эльф",    "en": "🌿 Elf",     "bonus": "🏹 +10% к опыту · 🎯 +10% шанс крита / +10% XP · +10% crit chance"},
 }

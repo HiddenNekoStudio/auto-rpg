@@ -14,10 +14,9 @@ Requires: Docker socket accessible at /var/run/docker.sock
 
 import argparse
 import asyncio
-import json
 import sys
 
-from monitor import CONTAINER_NAME, DockerClient, ServerManager, VPMMonitor, logger
+from monitor import CONTAINER_NAME, DockerClient, ServerManager, VPMMonitor
 
 
 async def show_status():

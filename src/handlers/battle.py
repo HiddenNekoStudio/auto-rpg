@@ -3,12 +3,12 @@ handlers/battle.py — хаб «Сражение»: объединяет охо�
 
 Вход: кнопка «Сражение» в меню профиля (callback_data="battle_menu") или /battle.
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
+from core.telegram_utils import safe_edit
 from db import Player
 from i18n import t
-from core.telegram_utils import safe_edit
 
 
 def _battle_text(lang: str) -> str:

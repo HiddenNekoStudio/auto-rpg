@@ -6,12 +6,12 @@ plugins/shop.py — Магазин сундуков (карточный форм
 """
 import logging
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, ContextTypes
 
+from bot import item_string
 from db import Player, database
 from loot import get_item
-from bot import item_string
 
 logger = logging.getLogger(__name__)
 
@@ -184,9 +184,9 @@ async def handle_shop_callback(update: Update, context: ContextTypes.DEFAULT_TYP
         ]
 
         for _ in range(items_count):
-            item, slot, replaced = await get_item(player)
+            item, _slot, replaced = await get_item(player)
             item_str = item_string(item, lang)
-            upgrade = f" ⬆️ <b>УЛУЧШЕНИЕ!</b>" if lang != "en" else f" ⬆️ <b>UPGRADE!</b>" if replaced else ""
+            upgrade = " ⬆️ <b>УЛУЧШЕНИЕ!</b>" if lang != "en" else " ⬆️ <b>UPGRADE!</b>" if replaced else ""
             lines.append(f"• {item_str}{upgrade}")
 
         text = "\n".join(lines)

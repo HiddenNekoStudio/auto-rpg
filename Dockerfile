@@ -32,6 +32,10 @@ COPY maps/ ./maps/
 COPY alembic.ini .
 COPY alembic/ ./alembic/
 
+# Нормализуем права: на хосте файлы могли попасть с 600,
+# а COPY сохраняет режим и делает владельцем root — appuser не сможет их читать
+RUN chmod -R a+rX /app/src /app/maps /app/alembic /app/alembic.ini
+
 # Entrypoint script
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

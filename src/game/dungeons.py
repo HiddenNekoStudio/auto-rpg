@@ -13,8 +13,8 @@ import time
 from pathlib import Path
 
 import config as cfg
-from db import Player, DungeonRun, database
-from game.hunting import generate_hunt_monster, make_miniboss, auto_resolve_hunt_battle, calc_hunt_reward
+from db import DungeonRun, Player, database
+from game.hunting import auto_resolve_hunt_battle, calc_hunt_reward, generate_hunt_monster, make_miniboss
 
 logger = logging.getLogger(__name__)
 

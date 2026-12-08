@@ -8,7 +8,8 @@ import logging
 import os
 import socket
 import time
-from aiohttp import web, ClientSession, ClientConnectorError
+
+from aiohttp import ClientConnectorError, ClientSession, web
 
 API_URL = os.getenv("API_URL", "http://localhost:8081")
 COMPOSE_PROJECT = os.getenv("COMPOSE_PROJECT_NAME", "tg_autorpg")
@@ -27,7 +28,7 @@ async def _fetch_json(url):
                 async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     body = await resp.json(content_type=None)
                     return resp.status, body
-        except (ClientConnectorError, OSError, asyncio.TimeoutError) as exc:
+        except (TimeoutError, ClientConnectorError, OSError) as exc:
             last_exc = exc
             if attempt < 3:
                 await asyncio.sleep(0.5 * attempt)
@@ -190,7 +191,7 @@ def _query_docker_containers():
                 inspect_req = (
                     f"GET /containers/{cid}/json HTTP/1.1\r\n"
                     f"Host: localhost\r\nConnection: close\r\n\r\n"
-                ).encode("utf-8")
+                ).encode()
                 insp = _http_get_unix(inspect_req)
                 health = (insp.get("State") or {}).get("Health") or {}
                 health_status = health.get("Status")

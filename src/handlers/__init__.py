@@ -4,13 +4,13 @@ handlers/__init__.py — handlers package
 Uses OLD handlers files for backward compatibility.
 """
 from .admin import register as register_admin
-from .quests import register_handlers as register_quests
-from .user import register as register_user
-from .maps import register_handlers as register_maps
-from .jobs import register as register_jobs
-from .listeners import register as register_listeners
 from .alignment import register as register_alignment
 from .codex import register as register_codex
+from .jobs import register as register_jobs
+from .listeners import register as register_listeners
+from .maps import register_handlers as register_maps
+from .quests import register_handlers as register_quests
+from .user import register as register_user
 
 
 def register_all(app):

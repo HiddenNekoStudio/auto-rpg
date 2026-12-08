@@ -8,7 +8,7 @@ import logging
 import time
 
 import config as cfg
-from db import Player, Clan, ClanMember, ClanBoss, ClanBossHit, database
+from db import Clan, ClanBoss, ClanBossHit, ClanMember, Player, database
 
 BOSS_NAMES_RU = ["Теневой Титан", "Ледяной Колосс", "Пожиратель Душ", "Гниющий Король", "Бездна"]
 BOSS_NAMES_EN = ["Shadow Titan", "Frozen Colossus", "Soul Devourer", "Rotting King", "Abyss"]

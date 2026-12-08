@@ -1,16 +1,16 @@
 """
 handlers/raid.py — /raid команда: статус мирового рейд-босса
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from db import Player, RaidBoss, RaidBossHit
 from core.telegram_utils import safe_edit
+from db import Player, RaidBoss, RaidBossHit
 from i18n import t
 
 
 def _hp_bar(pct: float, width: int = 12) -> str:
-    filled = max(0, min(width, int(round(pct / 100 * width))))
+    filled = max(0, min(width, round(pct / 100 * width)))
     return "█" * filled + "░" * (width - filled)
 
 
@@ -30,7 +30,7 @@ async def build_raid_text(player, lang: str):
     ).get_or_none()
     if hit:
         lines.append("")
-        lines.append(f"⚔️ " + ("Ваш урон:" if lang != "en" else "Your damage:") + f" {hit.damage:,}".replace(",", " "))
+        lines.append("⚔️ " + ("Ваш урон:" if lang != "en" else "Your damage:") + f" {hit.damage:,}".replace(",", " "))
     lines.append("")
     if lang != "en":
         lines.append("Все игроки автоматически атакуют босса. Награда за победу достаётся всем участникам!")

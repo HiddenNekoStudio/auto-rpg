@@ -1,11 +1,9 @@
 """
 game/skills/passives/effects/player.py — все пассивки игрока
 """
-from ..base import (
-    IPassiveEffect, PassiveTrigger, PassiveType,
-    PassiveContext, PassiveResult, PassiveRegistry
-)
 from config import PASSIVE_MAX_LEVEL
+
+from ..base import IPassiveEffect, PassiveContext, PassiveRegistry, PassiveResult, PassiveTrigger, PassiveType
 
 
 class VampirismEffect(IPassiveEffect):

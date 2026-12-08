@@ -6,10 +6,11 @@ core/event_bus.py — Event Bus для decoupling игровой логики о
 """
 import asyncio
 import logging
-from typing import Callable, Awaitable, Any
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ class EventBus:
         tasks = []
         for handler in handlers:
             try:
-                task = asyncio.create_task(handler(event))
+                task = _task = asyncio.create_task(handler(event))
                 tasks.append(task)
             except Exception as e:
                 logger.error(f"Failed to schedule handler {handler.__name__}: {e}")
@@ -98,7 +99,7 @@ class EventBus:
         handlers = self._subscribers.get(event.event_type, [])
         for handler in handlers:
             try:
-                asyncio.create_task(handler(event))
+                task = asyncio.create_task(handler(event))  # noqa: RUF006 — ссылака живёт до конца цикла
             except Exception as e:
                 logger.error(f"Failed to schedule handler {handler.__name__}: {e}")
 

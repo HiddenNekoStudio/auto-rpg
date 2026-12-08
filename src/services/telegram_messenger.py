@@ -5,14 +5,13 @@ services/telegram_messenger.py — Telegram реализация MessageService
 """
 import asyncio
 import logging
-from typing import Optional
 
 from telegram import Bot
 from telegram.error import NetworkError, RetryAfter, TimedOut
 
 from db import Player
-from .messenger import MessageService
 
+from .messenger import MessageService
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ class TelegramMessageService(MessageService):
         user_id: int, 
         text: str, 
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None
+        reply_markup: object | None = None
     ) -> bool:
         """Отправить сообщение пользователю."""
         for attempt in range(3):
@@ -53,9 +52,9 @@ class TelegramMessageService(MessageService):
     async def send_to_players(
         self, 
         text: str, 
-        player_uids: Optional[list[int]] = None,
+        player_uids: list[int] | None = None,
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None,
+        reply_markup: object | None = None,
         force: bool = False
     ) -> int:
         """Отправить сообщение игрокам."""
@@ -82,17 +81,17 @@ class TelegramMessageService(MessageService):
         self, 
         text: str, 
         parse_mode: str = "Markdown",
-        reply_markup: Optional[object] = None
+        reply_markup: object | None = None
     ) -> int:
         """Отправить всем онлайн игрокам."""
         return await self.send_to_players(text, None, parse_mode, reply_markup)
 
 
 # Глобальный экземпляр сервиса
-_messenger_service: Optional[MessageService] = None
+_messenger_service: MessageService | None = None
 
 
-def get_messenger() -> Optional[MessageService]:
+def get_messenger() -> MessageService | None:
     """Получить экземпляр мессенджера."""
     return _messenger_service
 

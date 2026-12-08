@@ -3,9 +3,7 @@ game/skills/base.py — Паттерн Команда для скиллов
 Позволяет добавлять новые скиллы без изменения handlers
 """
 from abc import ABC, abstractmethod
-from typing import Optional
-import json
-from pathlib import Path
+from typing import ClassVar
 
 
 def active_skill_xp_threshold(level: int) -> int:
@@ -16,7 +14,7 @@ def active_skill_xp_threshold(level: int) -> int:
 
 class SkillResult:
     """Результат выполнения скилла"""
-    __slots__ = ('success', 'message', 'damage', 'healing', 'effect')
+    __slots__ = ('damage', 'effect', 'healing', 'message', 'success')
     
     def __init__(self, success: bool, message: str, damage: int = 0, 
                  healing: int = 0, effect: str = None):
@@ -78,8 +76,8 @@ class ISkill(ABC):
 class SkillRegistry:
     """Реестр всех скиллов"""
     
-    _skills: dict[str, ISkill] = {}
-    _enabled: set[str] = set()
+    _skills: ClassVar[dict[str, ISkill]] = {}
+    _enabled: ClassVar[set[str]] = set()
     
     @classmethod
     def register(cls, skill: ISkill):
@@ -95,7 +93,7 @@ class SkillRegistry:
         cls._enabled.discard(skill_name)
     
     @classmethod
-    def get(cls, skill_name: str) -> Optional[ISkill]:
+    def get(cls, skill_name: str) -> ISkill | None:
         """Получить скилл по имени"""
         return cls._skills.get(skill_name)
     
@@ -379,7 +377,7 @@ class QuickVolleySkill(ISkill):
         mult = self.get_hit_mult(lvl)
         base_dmg = user.get_dps()
         total_dmg = 0
-        for i in range(3):
+        for _ in range(3):
             hit = int(base_dmg * mult)
             target.take_damage(hit)
             total_dmg += hit

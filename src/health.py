@@ -2,9 +2,9 @@
 health.py — HTTP сервер для Docker Healthcheck
 Запускается в том же event loop что и бот
 """
-import asyncio
 import logging
 import time
+
 from aiohttp import web
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,6 @@ async def health(request):
             bot_ok = False
 
         # Проверяем БД
-        from db import database
         db_ok = _db_connected
 
         status = "ok" if (bot_ok and db_ok) else "degraded"

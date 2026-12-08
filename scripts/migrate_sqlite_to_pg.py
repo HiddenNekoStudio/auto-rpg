@@ -15,12 +15,12 @@ Usage:
 
 Requires: pip install aiosqlite asyncpg sqlalchemy databases
 """
+import argparse
 import asyncio
 import json
-import argparse
+
 import aiosqlite
 import asyncpg
-
 
 SQLITE_PATH = "autorpg.db"
 
@@ -156,7 +156,9 @@ async def main():
     print("  Connected")
 
     print("\nStep 3: Creating schema via Alembic...")
-    import subprocess, sys, os
+    import os
+    import subprocess
+    import sys
     alembic_dir = os.path.join(os.path.dirname(__file__), "..")
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],

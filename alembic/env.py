@@ -5,8 +5,9 @@ Migrations use pure SQL (op.execute), no autogenerate.
 import sys
 from pathlib import Path
 
+from sqlalchemy import MetaData, pool
+
 from alembic import context
-from sqlalchemy import pool, MetaData
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -16,6 +17,7 @@ import config as cfg
 config = context.config
 
 import logging
+
 logger = logging.getLogger(__name__)
 
 target_metadata = MetaData()

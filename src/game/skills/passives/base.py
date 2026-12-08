@@ -8,12 +8,12 @@ game/skills/passives/base.py — система пассивных навыко�
 - PassiveResult — результат срабатывания
 - PassiveRegistry — реестр всех пассивок
 """
-from abc import ABC, abstractmethod
+import json
+from abc import ABC
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional
-import json
 from pathlib import Path
+from typing import ClassVar
 
 
 class PassiveTrigger(Enum):
@@ -145,7 +145,7 @@ class IPassiveEffect(ABC):
 class PassiveRegistry:
     """Реестр всех пассивных эффектов."""
     
-    _passives: dict[str, IPassiveEffect] = {}
+    _passives: ClassVar[dict[str, IPassiveEffect]] = {}
     _loaded: bool = False
     
     @classmethod
@@ -153,7 +153,7 @@ class PassiveRegistry:
         cls._passives[effect.id] = effect
     
     @classmethod
-    def get(cls, passive_id: str) -> Optional[IPassiveEffect]:
+    def get(cls, passive_id: str) -> IPassiveEffect | None:
         return cls._passives.get(passive_id)
     
     @classmethod

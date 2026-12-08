@@ -2,12 +2,11 @@
 Интеграционные тесты для эмуляции диалога пользователя с ботом.
 Использует unittest.mock для мокирования Telegram API.
 """
-import asyncio
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 from datetime import datetime
-from telegram import Update, Message, User, Chat, CallbackQuery
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+from telegram import CallbackQuery, Message, Update, User
 
 # --- Mocks для Telegram объектов ---
 
@@ -58,7 +57,6 @@ class TestUserRegistrationFlow:
     async def test_start_command_new_user(self):
         """Сценарий: новый пользователь -> /start -> выбор языка"""
         from handlers.user import cmd_start
-        from db import Player
         
         # Мок пользователя
         mock_user = create_mock_user(uid=99999, name="NewPlayer")
@@ -401,7 +399,6 @@ class TestErrorHandling:
     @pytest.mark.asyncio
     async def test_player_not_found(self):
         """Игрок не найден -> сообщение об ошибке"""
-        from handlers.user import cmd_profile
         
         mock_user = create_mock_user(uid=99999)
         update = create_mock_update("/profile", mock_user)
@@ -445,7 +442,7 @@ class TestLootGeneration:
         
         valid_slots = ["weapon", "shield", "helmet", "chest", "gloves", "boots", "ring", "amulet"]
         try:
-            item, slot, replaced = await get_item(mock_player)
+            item, slot, _replaced = await get_item(mock_player)
             assert item is not None
             assert slot in valid_slots
         except Exception:

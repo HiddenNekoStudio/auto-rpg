@@ -4,20 +4,25 @@ handlers/user.py — /start, /profile, /pull, /info, /top
 import re
 import time
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
-from db import Player, PlayerPassive, set_player_optin, database
-
-from loot import get_item
-from bot import ctime, item_string, format_short
-from i18n import t, tip
+from bot import ctime, format_short, item_string
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
-from ui.format import esc
-from plugins.vip_shop import get_prestige_bonus, has_active_xp_boost, has_active_speed_boost, has_active_protect, buy_prestige
 from data.locations import format_location
+from db import Player, PlayerPassive, database, set_player_optin
+from i18n import t, tip
+from loot import get_item
+from plugins.vip_shop import (
+    buy_prestige,
+    get_prestige_bonus,
+    has_active_protect,
+    has_active_speed_boost,
+    has_active_xp_boost,
+)
+from ui.format import esc
 
 SLOT_EMOJI = {
     "weapon": "⚔️", "shield": "🛡️", "helmet": "⛑️",
@@ -359,9 +364,10 @@ def _align_str(player) -> str:
 
 async def _profile_text_async(player) -> str:
     """Новый профиль — карточка персонажа. HTML mode."""
-    from db import PlayerQuest, ClanMember, Clan
-    from ui.icons import SEP, SLOT as SLOT_ICON
+    from db import Clan, ClanMember, PlayerQuest
     from ui.bars import hp_bar, mp_bar, skill_bar
+    from ui.icons import SEP
+    from ui.icons import SLOT as SLOT_ICON
 
     lang = player.lang or "ru"
     nextlevel = max(1, player.nextxp - player.currentxp)
@@ -416,7 +422,7 @@ async def _profile_text_async(player) -> str:
     lines.append(f"🛡️ Def: {defense}  ⚔️ DPS: {dps}  🛡️ DR: {dr_pct}%")
 
     # ── Equipped pet ──
-    from game.pets import get_equipped, get_pet_config, _level_mult
+    from game.pets import _level_mult, get_equipped, get_pet_config
     from handlers.pets import _bonus_text
     pet = await get_equipped(player.uid)
     if pet:
@@ -540,11 +546,11 @@ async def _profile_text_async(player) -> str:
             lines.append(f"{SLOT_ICON.get(slot, '•')} {item_string(item, lang)}")
 
     # ── Racial skills ──
-    from game.skills.passives.registry import PassiveSkillRegistry
-    from game.skills.passives import PassiveRegistry
-    from game.skills.passives.base import xp_threshold_for_level
     from game.skills.base import SkillRegistry as ActiveSkillRegistry
     from game.skills.base import active_skill_xp_threshold
+    from game.skills.passives import PassiveRegistry
+    from game.skills.passives.base import xp_threshold_for_level
+    from game.skills.passives.registry import PassiveSkillRegistry
 
     racial_passive_id = cfg.RACIAL_PASSIVES.get(player.race or "")
     racial_active_id  = cfg.RACIAL_ACTIVE_SKILLS.get(player.race or "")
@@ -679,7 +685,7 @@ async def _stats_text_async(player) -> str:
         lines.append(t(lang, "stats_weapon_element", element=elem_name))
 
     # ── Pets ──
-    from db import PlayerPet, DungeonRun, ArenaRun, ClanBossHit
+    from db import ArenaRun, ClanBossHit, DungeonRun, PlayerPet
     from game.pets import get_equipped, get_pet_config
     owned_pets = await PlayerPet.objects.filter(player_uid=player.uid).count()
     lines.append(t(lang, "stats_pets_total", count=owned_pets))
@@ -879,7 +885,6 @@ async def callback_set_race(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await player.update(_columns=["race", "max_hp", "max_mp"])
 
     # Grant racial passive (auto-equipped)
-    from game.skills.passives import PassiveRegistry
     passive_id = cfg.RACIAL_PASSIVES.get(race)
     if passive_id:
         existing = await PlayerPassive.objects.filter(
@@ -1102,7 +1107,7 @@ async def callback_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not player:
             await safe_edit(query, t(lang, "not_registered"))
             return
-        from plugins.shop import build_shop_text, build_shop_keyboard
+        from plugins.shop import build_shop_keyboard, build_shop_text
         player = await Player.objects.get(uid=player.uid)
         text = build_shop_text(player, lang)
         base_kb = build_shop_keyboard(lang)
@@ -1114,7 +1119,7 @@ async def callback_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not player:
             await safe_edit(query, t(lang, "not_registered"))
             return
-        from plugins.vip_shop import build_vip_text, build_vip_keyboard
+        from plugins.vip_shop import build_vip_keyboard, build_vip_text
         player = await Player.objects.get(uid=player.uid)
         text = build_vip_text(player, lang)
         base_kb = build_vip_keyboard(lang, player)
@@ -1126,7 +1131,7 @@ async def callback_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not player:
             await safe_edit(query, t(lang, "not_registered"))
             return
-        from plugins.stars_shop import stars_t, get_stars_rate, get_max_tokens, build_stars_keyboard
+        from plugins.stars_shop import build_stars_keyboard, get_max_tokens, get_stars_rate, stars_t
         text = stars_t(lang, "starshop_title", rate=get_stars_rate(), max_tokens=get_max_tokens())
         base_kb = build_stars_keyboard(lang)
         rows = list(base_kb.inline_keyboard)
@@ -1317,9 +1322,8 @@ async def callback_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
             level_info = ""
             base_kb = class_keyboard(lang)
             kb = InlineKeyboardMarkup(
-                list(base_kb.inline_keyboard) + [
-                    [InlineKeyboardButton(t(lang, "back"), callback_data="char_hub")],
-                ]
+                [*base_kb.inline_keyboard,
+                 [InlineKeyboardButton(t(lang, "back"), callback_data="char_hub")]]
             )
         from game.classes import class_selector_text
         text = t(lang, "char_class_title", job=job_name, level_info=level_info) + "\n\n" + class_selector_text(lang)
@@ -1405,7 +1409,7 @@ async def callback_pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     text = t(lang, "loot_found", name=player.name)
     for _ in range(amount):
-        item, slot, replaced = await get_item(player)
+        item, _slot, replaced = await get_item(player)
         upgrade = t(lang, "loot_upgrade") if replaced else ""
         text += f"{item_string(item, lang)}{upgrade}\n"
     res = await database.fetch_val(
@@ -1427,10 +1431,11 @@ async def callback_pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def _show_quest(query, lang: str):
     """Показать квестборд — HTML mode."""
     import time
-    from db import PlayerQuest
+
     from data.quest_config import get_max_slots_for_player, get_slot_cost
-    from ui.icons import SEP, QUEST_CAT
+    from db import PlayerQuest
     from ui.bars import quest_bar
+    from ui.icons import QUEST_CAT
     
     player = await Player.objects.get_or_none(uid=query.from_user.id)
     if not player:
@@ -1499,7 +1504,7 @@ async def _show_quest(query, lang: str):
 
 
 async def _show_top(query, lang: str):
-    from ui.icons import SEP, MEDAL, ONLINE, OFFLINE
+    from ui.icons import MEDAL, OFFLINE, ONLINE, SEP
     top_players = await Player.objects.order_by(["-level", "-totalxp"]).limit(10).all()
     total  = await Player.objects.filter().count()
     online = await Player.objects.filter(online=True).count()
@@ -1557,7 +1562,7 @@ async def cmd_pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
         amount = player.gold
     text = t(lang, "loot_found", name=player.name)
     for _ in range(amount):
-        item, slot, replaced = await get_item(player)
+        item, _slot, replaced = await get_item(player)
         upgrade = t(lang, "loot_upgrade") if replaced else ""
         text += f"{item_string(item, lang)}{upgrade}\n"
     res = await database.fetch_val(
@@ -1576,7 +1581,7 @@ async def cmd_pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_top(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    from ui.icons import SEP, MEDAL, ONLINE, OFFLINE
+    from ui.icons import MEDAL, OFFLINE, ONLINE, SEP
     user = update.effective_user
     player = await Player.objects.get_or_none(uid=user.id)
     lang = (player.lang or "ru") if player else "ru"
@@ -1619,10 +1624,10 @@ async def cmd_info(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def _build_passives_text(player, lang: str) -> tuple[str, InlineKeyboardMarkup]:
-    from game.skills.passives.registry import PassiveSkillRegistry
     from game.skills.passives import PassiveRegistry, xp_threshold_for_level
-    from ui.icons import SEP
+    from game.skills.passives.registry import PassiveSkillRegistry
     from ui.bars import skill_bar
+    from ui.icons import SEP
 
     owned = await PassiveSkillRegistry.get_all_passives(player.uid)
     racial_ids = list(cfg.RACIAL_PASSIVES.values())

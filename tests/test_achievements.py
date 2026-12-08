@@ -5,14 +5,17 @@ test_achievements.py — достижения:
 - награда токенами выдаётся
 - счётчики прогресса (rare_drops, bosses_killed) накапливаются
 """
+import asyncio
 import json
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from db import Player, PlayerAchievement
 from game import achievements as ach_api
 from game.achievements import (
-    all_achievements, get_achievement_config,
-    check_achievements, check_all_achievements, on_gold_changed,
+    all_achievements,
+    check_achievements,
+    check_all_achievements,
+    get_achievement_config,
+    on_gold_changed,
 )
 
 
@@ -130,9 +133,6 @@ def test_gold_earned_uses_accumulated_not_balance():
     assert ach_api._current_value(p, "gold_earned") == 100000
     p = _fake_player(gold=500, achievement_progress='{"gold_earned": 300}')
     assert ach_api._current_value(p, "gold_earned") == 500
-
-
-import asyncio
 
 
 def run_async(fn, *args):

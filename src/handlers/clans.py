@@ -10,14 +10,14 @@ handlers/clans.py — система кланов
 import re
 import time
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes, MessageHandler, filters
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
 import config as cfg
-from db import Player, Clan, ClanMember, ClanApplication, ClanInvite, database
-from i18n import t
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
+from db import Clan, ClanApplication, ClanInvite, ClanMember, Player, database
+from i18n import t
 from ui.format import esc
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)
@@ -132,7 +132,7 @@ async def cmd_clan(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def _clan_info(player, lang: str) -> str:
-    member, clan = await get_membership(player.uid)
+    _member, clan = await get_membership(player.uid)
     if clan:
         cnt = await ClanMember.objects.filter(clan_id=clan.id).count()
         return _clan_text(clan, cnt, lang)
@@ -140,7 +140,7 @@ async def _clan_info(player, lang: str) -> str:
 
 
 async def _begin_create(update, player, lang: str) -> None:
-    member, clan = await get_membership(player.uid)
+    _member, clan = await get_membership(player.uid)
     if clan:
         await safe_edit(update.callback_query, t(lang, "clan_already_in"))
         return
@@ -161,7 +161,7 @@ async def _create_clan(player, name: str) -> str:
         return t(lang, "clan_bad_name", max=CLAN_MAX_NAME)
     if await Clan.objects.filter(name__iexact=name).get_or_none():
         return t(lang, "clan_name_taken")
-    member, clan = await get_membership(player.uid)
+    _member, clan = await get_membership(player.uid)
     if clan:
         return t(lang, "clan_already_in")
     if player.gold < CLAN_CREATE_COST:
@@ -210,7 +210,7 @@ async def _view(update, player, lang: str, clan_id: int) -> None:
         return
     cnt = await ClanMember.objects.filter(clan_id=clan.id).count()
     text = _clan_text(clan, cnt, lang)
-    member, my_clan = await get_membership(player.uid)
+    member, _my_clan = await get_membership(player.uid)
     rows = []
     if not member:
         rows.append([InlineKeyboardButton(t(lang, "clan_apply"), callback_data=f"clan_apply:{clan.id}")])
@@ -409,7 +409,7 @@ async def _disband(update, player, lang: str) -> None:
 
 
 async def _leave(update, player, lang: str) -> None:
-    member, clan = await get_membership(player.uid)
+    member, _clan = await get_membership(player.uid)
     if not member:
         await safe_edit(update.callback_query, t(lang, "clan_no_clan"))
         return
@@ -428,8 +428,8 @@ async def _donate_menu(update, player, lang: str) -> None:
         await safe_edit(update.callback_query, t(lang, "clan_no_clan"))
         return
     rows = [
-        [InlineKeyboardButton(f"100 💰", callback_data="clan_donate:100")],
-        [InlineKeyboardButton(f"1000 💰", callback_data="clan_donate:1000")],
+        [InlineKeyboardButton("100 💰", callback_data="clan_donate:100")],
+        [InlineKeyboardButton("1000 💰", callback_data="clan_donate:1000")],
         [InlineKeyboardButton(t(lang, "clan_donate_all"), callback_data="clan_donate:all")],
         [InlineKeyboardButton(t(lang, "menu"), callback_data="clan_menu")],
     ]
@@ -484,7 +484,7 @@ async def _donate(update, player, lang: str, amount_str: str) -> None:
 # ─────────────────────────── Приглашения ───────────────────────────
 
 async def _begin_invite(update, player, lang: str) -> None:
-    member, clan = await get_membership(player.uid)
+    member, _clan = await get_membership(player.uid)
     if not member or member.role not in ("leader", "officer"):
         await safe_edit(update.callback_query, t(lang, "clan_no_rights"))
         return
@@ -588,7 +588,7 @@ async def _decline_invite(update, player, lang: str, invite_id: int) -> None:
 # ─────────────────────────── Клановый босс ───────────────────────────
 
 async def _clan_boss_menu(update, player, lang: str) -> None:
-    member, clan = await get_membership(player.uid)
+    _member, clan = await get_membership(player.uid)
     if not clan:
         await safe_edit(update.callback_query, t(lang, "clan_no_clan"))
         return
@@ -669,7 +669,7 @@ async def callback_clan(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     elif data == "clan_search":
         await _search(update, lang)
     elif data == "clan_view_self":
-        member, clan = await get_membership(player.uid)
+        _member, clan = await get_membership(player.uid)
         if clan:
             await _view(update, player, lang, clan.id)
         else:

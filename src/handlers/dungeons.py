@@ -4,17 +4,19 @@ handlers/dungeons.py — интерфейс подземелий
 Вход: кнопка «Подземелье» в меню профиля (callback_data="menu_dungeons") или /dungeon.
 Колбэки: dungeons_menu, dungeons_start_<id>, dungeons_status, dungeons_cancel.
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from db import Player
-from i18n import t
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
-
+from db import Player
 from game.dungeons import (
-    load_dungeons, get_active_run_async, start_run, cancel_run,
+    cancel_run,
+    get_active_run_async,
+    load_dungeons,
+    start_run,
 )
+from i18n import t
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)
 
