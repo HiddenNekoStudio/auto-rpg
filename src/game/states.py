@@ -2,10 +2,10 @@
 game/states.py — Паттерн State Machine для FSM игрока
 Защищает от зависания в бою после перезагрузки
 """
-from enum import Enum
-from dataclasses import dataclass
 import json
 import logging
+from dataclasses import dataclass
+from enum import Enum
 
 logger = logging.getLogger(__name__)
 

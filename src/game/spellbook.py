@@ -6,7 +6,7 @@ game/spellbook.py — Книга заклинаний (PQ3 spell collection).
 боя не меняется. Выученные id лежат в achievement_progress["spells"].
 """
 import random
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
 from game.progress_blob import load_progress, mutate_progress
 
@@ -46,7 +46,7 @@ def learned_ids(raw) -> list[str]:
     return list(load_progress(raw).get(_KEY_SPELLS, []))
 
 
-def pick_new_spell(progress: dict, rng: random.Random) -> tuple[dict, Optional[Spell]]:
+def pick_new_spell(progress: dict, rng: random.Random) -> tuple[dict, Spell | None]:
     """Чистая функция: выбрать невыученное заклинание или вернуть None."""
     known = list(progress.get(_KEY_SPELLS, []))
     pool = [s for s in SPELLS if s.id not in known]
@@ -56,7 +56,7 @@ def pick_new_spell(progress: dict, rng: random.Random) -> tuple[dict, Optional[S
     return {**progress, _KEY_SPELLS: [*known, spell.id]}, spell
 
 
-async def learn_on_levelup(player, rng: Optional[random.Random] = None) -> Optional[Spell]:
+async def learn_on_levelup(player, rng: random.Random | None = None) -> Spell | None:
     """Попытаться выучить заклинание при повышении уровня."""
     generator = rng or random.Random()
     return await mutate_progress(

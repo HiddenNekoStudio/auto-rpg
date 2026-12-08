@@ -4,17 +4,15 @@ game/quests.py — Event-based система прогресса квестов
 """
 import logging
 import time
-from typing import Optional
 
 import config as cfg
-from db import Player, PlayerQuest, database
 from data.quest_config import (
-    QuestCategory,
-    calculate_rewards,
-    calculate_penalty,
-    is_expired,
     EVENT_TO_CATEGORY,
+    calculate_penalty,
+    calculate_rewards,
+    is_expired,
 )
+from db import Player, PlayerQuest, database
 
 # ═══════════════════════════════════════════════════════════════
 # MONSTER TYPE NORMALIZER — маппинг русских имён в типы
@@ -412,8 +410,8 @@ async def on_rare_drop(player: Player, rarity: str):
 async def _notify_pet_drop(player: Player, pet_id: str):
     """Сообщить игроку о дропнувшемся питомце."""
     try:
+        from bot import get_bot, send_to_players
         from game.pets import get_pet_config
-        from bot import send_to_players, get_bot
         bot = get_bot()
         if bot is None:
             return
@@ -443,7 +441,12 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     # колонку team_size и пересчитать бонус здесь.
     
     # Prestige бонус XP
-    from plugins.vip_shop import has_prestige_xp_bonus, has_prestige_gold_bonus, get_prestige_xp_multiplier, get_prestige_gold_multiplier
+    from plugins.vip_shop import (
+        get_prestige_gold_multiplier,
+        get_prestige_xp_multiplier,
+        has_prestige_gold_bonus,
+        has_prestige_xp_bonus,
+    )
     if has_prestige_xp_bonus(player):
         prestige_mult = get_prestige_xp_multiplier(player)
         xp = int(xp * prestige_mult)
@@ -647,6 +650,7 @@ async def get_quest_slots_available(player: Player) -> int:
 async def cleanup_expired_offers():
     """Удаляет предложенные/просроченные/отклонённые квесты старше N минут."""
     import time
+
     from data.quest_config import OFFERED_EXPIRE_MINUTES
     
     expire_threshold = int(time.time()) - (OFFERED_EXPIRE_MINUTES * 60)
@@ -668,7 +672,6 @@ async def cleanup_expired_offers():
 
 async def cleanup_old_completed_quests(days: int = 7):
     """Удаляет старые выполненные/проваленные/отмененные квесты."""
-    import time
     from datetime import datetime, timedelta
     
     threshold = int((datetime.now() - timedelta(days=days)).timestamp())
@@ -726,7 +729,7 @@ async def can_offer_new_quests(player: Player) -> bool:
     Проверяет может ли игрок получить НОВЫЕ предложения квестов.
     Теперь считает только active квесты (offered не блокируют).
     """
-    from data.quest_config import get_max_slots_for_player, get_slot_cost, QUEST_COMPLETE_REQUIRED_TO_OFFER
+    from data.quest_config import QUEST_COMPLETE_REQUIRED_TO_OFFER, get_max_slots_for_player, get_slot_cost
     
     active_quests = await PlayerQuest.objects.filter(
         player_uid=player.uid,
@@ -753,7 +756,7 @@ async def can_offer_new_quests(player: Player) -> bool:
 
 async def get_available_quest_types(player: Player) -> list[str]:
     """Возвращает типы квестов, которые доступны игроку."""
-    from data.quest_config import QUEST_TYPE_CONFIG, get_slot_cost, get_max_slots_for_player
+    from data.quest_config import QUEST_TYPE_CONFIG, get_max_slots_for_player, get_slot_cost
     
     active_quests = await PlayerQuest.objects.filter(
         player_uid=player.uid,

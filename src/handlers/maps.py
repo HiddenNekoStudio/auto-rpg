@@ -6,14 +6,13 @@ handlers/maps.py — /maps команда для отображения карт
 """
 import io
 import json
-import re
 from pathlib import Path
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
-from telegram.ext import CommandHandler, CallbackQueryHandler
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import CallbackQueryHandler, CommandHandler
 
+from data.locations import find_location, get_location_emoji, load_locations
 from db import Player, Quest
-from data.locations import format_location, find_location, load_locations, get_location_emoji
 
 # Try multiple paths for server compatibility
 _current_file = Path(__file__).resolve()
@@ -114,7 +113,7 @@ async def get_viewport_svg(cx: int, cy: int, size: int, player, lang: str) -> tu
     игроков, квестов и событий поверх фона из SVG.
     """
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw
         
         pixel_size = size * 10
         img = Image.new('RGB', (pixel_size, pixel_size), BG_COLOR)

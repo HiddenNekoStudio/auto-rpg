@@ -18,10 +18,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from databases import Database
 
 import config as cfg
 import loops
-from databases import Database
 
 
 def make_player(uid=1001, currentxp=10, level=1, fight_streak=5, hp=50, mp=25):

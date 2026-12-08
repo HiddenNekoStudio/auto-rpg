@@ -4,16 +4,15 @@ handlers/arena.py — интерфейс арены волн
 Вход: кнопка «Арена» в меню профиля (callback_data="arena_menu") или /arena.
 Колбэки: arena_menu, arena_status, arena_start, arena_cancel.
 """
-import config as cfg
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from db import Player
-from i18n import t
+import config as cfg
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
-
-from game.arena import get_active_run_async, start_run, cancel_run
+from db import Player
+from game.arena import cancel_run, get_active_run_async, start_run
+from i18n import t
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)
 

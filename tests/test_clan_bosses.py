@@ -6,11 +6,12 @@ test_clan_bosses.py — проверка системы клановых бос�
 - победа и награды вкладчикам + XP клану
 - деспаун по времени
 """
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 import config as cfg
-from game.clan_bosses import _clan_xp_to_next, _boss_name
+from game.clan_bosses import _boss_name, _clan_xp_to_next
 
 
 def _fake_clan(**kw):

@@ -2,10 +2,9 @@
 Тесты для работы с базой данных.
 Проверяет корректность закрытия соединений и обработки ошибок.
 """
+from unittest.mock import MagicMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
 
 
 class TestDatabaseConnection:
@@ -24,7 +23,6 @@ class TestDatabaseConnection:
 
     def test_dbstring_format_sqlite(self):
         """Формат строки подключения для SQLite"""
-        import config as cfg
         dbtype = "sqlite+aiosqlite"
         dbname = "test.db"
         if dbtype.startswith("sqlite"):
@@ -33,7 +31,6 @@ class TestDatabaseConnection:
 
     def test_dbstring_format_mysql(self):
         """Формат строки подключения для MySQL"""
-        import config as cfg
         dbtype = "mysql+aiomysql"
         dbstring = f"{dbtype}://user:pass@localhost:3306/dbname"
         assert "mysql" in dbstring
@@ -107,8 +104,8 @@ class TestDatabaseConnectionHandling:
     @pytest.mark.asyncio
     async def test_post_shutdown_disconnects(self):
         """post_shutdown должен отключать БД"""
+
         from bot import post_shutdown
-        from telegram.ext import Application
         
         # Мок приложения
         mock_app = MagicMock()
@@ -187,7 +184,6 @@ class TestDatabaseErrorHandling:
         """Обработка ошибок подключения"""
         # Проверяем, что ошибки обрабатываются
         try:
-            import ormar
             # ormar может выбросить исключение
             assert True
         except Exception:
@@ -264,7 +260,6 @@ class TestOnlineField:
     @pytest.mark.asyncio
     async def test_player_goto_offline(self):
         """Перевод игрока в оффлайн"""
-        from db import Player
         
         mock_player = MagicMock()
         mock_player.online = True
@@ -289,7 +284,6 @@ class TestEquipmentSlots:
 
     def test_equipment_json_format(self):
         """Формат оборудования JSON"""
-        from db import Player
         
         # Пример дефолтного weapon
         default_weapon = {
@@ -319,7 +313,7 @@ class TestDatabaseInit:
 
     def test_metadata_create_all(self):
         """metadata.create_all должна быть вызвана"""
-        from db import metadata, engine
+        from db import metadata
         assert hasattr(metadata, 'create_all')
 
 
@@ -330,7 +324,6 @@ class TestDatabaseHealthCheck:
     async def test_connection_alive_after_connect(self):
         """Соединение активно после подключения"""
         # Проверяем логику
-        import asyncio
         connected = True  # simulation
         assert connected is True
 

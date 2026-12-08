@@ -7,8 +7,8 @@ test_sets.py — сетовые бонусы:
 """
 from unittest.mock import MagicMock, patch
 
-from db import Player
 from core.loot import generate_item_data, get_set_bonus, get_set_config
+from db import Player
 
 
 def _fake_player(**kw):

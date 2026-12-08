@@ -7,8 +7,8 @@ plugins/boss_passives.py — пассивные навыки боссов
 import logging
 import random
 import time
-from typing import Optional, Any
 from dataclasses import dataclass
+from typing import Any, ClassVar
 
 from plugins.base import GamePlugin, PluginMetadata
 from plugins.registry import PluginRegistry
@@ -36,8 +36,8 @@ class BossActivePassive:
 class BossPassiveManager:
     """Управление активными пассивками босса."""
     
-    _cache: dict[str, list[BossActivePassive]] = {}
-    _cooldown_cache: dict[str, int] = {}
+    _cache: ClassVar[dict[str, list[BossActivePassive]]] = {}
+    _cooldown_cache: ClassVar[dict[str, int]] = {}
     
     COOLDOWN = 7200
     
@@ -103,7 +103,7 @@ class BossPassiveManager:
         Триггер боссовых пассивок при нанесении урона.
         Возвращает (бонус_урон, снижение_урона, сообщение, крит?, хиление, яд_урон)
         """
-        from game.skills.passives.base import PassiveRegistry, PassiveTrigger, PassiveContext
+        from game.skills.passives.base import PassiveContext, PassiveRegistry, PassiveTrigger
         
         active_passives = cls.get_passives(boss_id)
         if not active_passives:
@@ -175,7 +175,7 @@ class BossPassiveManager:
         Триггер боссовых пассивок при получении урона.
         Возвращает (отражённый_урон, снижение_урона, сообщение)
         """
-        from game.skills.passives.base import PassiveRegistry, PassiveTrigger, PassiveContext
+        from game.skills.passives.base import PassiveContext, PassiveRegistry, PassiveTrigger
         
         active_passives = cls.get_passives(boss_id)
         if not active_passives:
@@ -271,10 +271,10 @@ class BossPassivesPlugin(GamePlugin):
         player_uid: int,
         action: str,
         data: dict[str, Any]
-    ) -> Optional[str]:
+    ) -> str | None:
         return None
     
-    async def on_game_tick(self, tick_number: int, bot=None) -> Optional[str]:
+    async def on_game_tick(self, tick_number: int, bot=None) -> str | None:
         return None
 
 

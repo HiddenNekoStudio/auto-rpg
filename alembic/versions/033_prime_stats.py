@@ -5,16 +5,16 @@ Revises: 032_player_nemesis
 Create Date: 2026-10-25 00:00:00.000000
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision: str = '033_prime_stats'
-down_revision: Union[str, None] = '032_player_nemesis'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = '032_player_nemesis'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 STATS = ('str', 'con', 'dex', 'int', 'wis', 'cha')
 BASE_STAT = 10

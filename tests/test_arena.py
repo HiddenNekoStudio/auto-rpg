@@ -6,9 +6,9 @@ test_arena.py — проверка арены волн:
 - смерть -> провал забега + рекорд
 """
 import time
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 import config as cfg
 from game.arena import _wave_monster
@@ -54,7 +54,7 @@ async def test_start_run(mock_run):
     mock_run.objects.create = AsyncMock()
     from game.arena import start_run
     p = _fake_player(level=20)
-    ok, reason = await start_run(p)
+    ok, _reason = await start_run(p)
     assert ok
     created = mock_run.objects.create.await_args.kwargs
     assert created["player_uid"] == 1

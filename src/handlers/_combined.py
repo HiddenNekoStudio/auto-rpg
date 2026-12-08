@@ -3,17 +3,13 @@ handlers/_combined.py — объединённые хендлеры
 
 Содержит команды: /setjob, /help, /alert, /quest и их колбэки.
 """
-import logging
-from datetime import datetime
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-import config as cfg
-from db import Player, Quest, set_player_optin
-from bot import ctime
-from i18n import t
 from core.telegram_utils import safe_edit
+from db import Player, set_player_optin
+from i18n import t
 
 
 async def cmd_setjob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -29,8 +25,8 @@ async def cmd_setjob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         return
 
     if not context.args:
-        from handlers.user import class_keyboard
         from game.classes import class_selector_text
+        from handlers.user import class_keyboard
         await update.message.reply_text(
             t(lang, "choose_class") + "\n\n" + class_selector_text(lang),
             parse_mode="HTML",

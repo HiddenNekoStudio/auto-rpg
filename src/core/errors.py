@@ -2,13 +2,19 @@
 core/errors.py — Глобальный обработчик ошибок
 """
 import logging
+
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from core.exceptions import (
-    BotException, PlayerNotFound, InsufficientTokens, LevelTooLow,
-    AdminOnly, RaceNotSelected, QuestAlreadyActive, QuestNotFound,
-    DatabaseError
+    AdminOnly,
+    DatabaseError,
+    InsufficientTokens,
+    LevelTooLow,
+    PlayerNotFound,
+    QuestAlreadyActive,
+    QuestNotFound,
+    RaceNotSelected,
 )
 
 logger = logging.getLogger(__name__)

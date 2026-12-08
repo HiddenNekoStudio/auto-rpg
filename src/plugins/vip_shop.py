@@ -7,14 +7,14 @@ plugins/vip_shop.py — Token Магазин за токены
 import logging
 import time as time_module
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, ContextTypes
 
-from db import Player, database
-from ui.icons import SEP
-from core.telegram_utils import safe_edit
 import config as cfg
 from core.loot import generate_item_data
+from core.telegram_utils import safe_edit
+from db import Player, database
+from ui.icons import SEP
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,6 @@ def get_prestige_bonus() -> tuple:
 async def buy_prestige(player: Player, lang: str) -> tuple[str, InlineKeyboardMarkup]:
     """Купить престиж: сброс уровня, обнуление, генерация стартового шмота.
     Возвращает (текст, клавиатура) для показа игроку."""
-    from ui.icons import SEP
     
     old_level = player.level
     
@@ -416,22 +415,22 @@ def has_prestige_gold_bonus(player: Player) -> bool:
 
 
 __all__ = [
+    "build_prestige_choose_keyboard",
+    "build_vip_keyboard",
+    "buy_prestige",
+    "default_vip_items",
+    "get_prestige_bonus",
+    "get_prestige_gold_multiplier",
+    "get_prestige_xp_multiplier",
+    "get_speed_multiplier",
+    "get_vip_items",
+    "get_xp_multiplier",
+    "has_active_protect",
+    "has_active_speed_boost",
+    "has_active_xp_boost",
+    "has_prestige_gold_bonus",
+    "has_prestige_xp_bonus",
     "register_vip_handlers",
     "show_vip_menu",
-    "get_vip_items",
-    "default_vip_items",
     "vip_t",
-    "build_vip_keyboard",
-    "has_active_xp_boost",
-    "has_active_speed_boost",
-    "has_active_protect",
-    "get_xp_multiplier",
-    "get_speed_multiplier",
-    "get_prestige_xp_multiplier",
-    "get_prestige_gold_multiplier",
-    "has_prestige_xp_bonus",
-    "has_prestige_gold_bonus",
-    "buy_prestige",
-    "get_prestige_bonus",
-    "build_prestige_choose_keyboard",
 ]

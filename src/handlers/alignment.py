@@ -1,13 +1,12 @@
 """handlers/alignment.py — /align"""
 
-import logging
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from db import Player
-from i18n import t
 from core.telegram_utils import safe_edit
+from db import Player
 from game.alignments import alignment_selector_text
+from i18n import t
 
 
 def _align_keyboard(lang):

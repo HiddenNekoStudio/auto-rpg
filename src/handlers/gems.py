@@ -7,8 +7,8 @@ handlers/gems.py — /gems: инвентарь камней, выбор камн
   gem_put_<id>_<slot>       — вставить камень <id> в предмет слота
   gem_pull_<slot>_<idx>     — достать камень из гнезда обратно в инвентарь
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from core.telegram_utils import safe_edit
 from db import Player

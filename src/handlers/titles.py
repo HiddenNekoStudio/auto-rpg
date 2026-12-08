@@ -1,8 +1,8 @@
 """
 handlers/titles.py — /titles команда и меню титулов
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from db import Player
 from game import titles as titles_api
@@ -16,7 +16,7 @@ async def build_titles_text(player, lang: str):
             player_uid=player.uid, title_id__in=list(titles_api.all_titles().keys())
         ).all()
     }
-    lines = ["📜 <b>" + ("Titles" if lang != "en" else "Titles") + f"</b> ({len(owned)}/{len(titles_api.all_titles())})\n"]
+    lines = [f"📜 <b>Titles</b> ({len(owned)}/{len(titles_api.all_titles())})\n"]
     eq = getattr(player, "title_id", "") or ""
     for tid, conf in titles_api.all_titles().items():
         name = conf.get("name_ru", tid) if lang != "en" else conf.get("name_en", tid)
@@ -71,7 +71,7 @@ async def callback_titles(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         player.title_id = tid
         await player.update(_columns=["title_id"])
-        await query.answer(("Титул экипирован!" if lang != "en" else "Title equipped!"))
+        await query.answer("Титул экипирован!" if lang != "en" else "Title equipped!")
 
     await show_titles_menu(query, player, lang)
 

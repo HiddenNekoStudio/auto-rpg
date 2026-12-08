@@ -5,11 +5,12 @@ test_retention.py — проверка ретеншн-механик (P1-P4):
 - кланы: вместимость, опыт/уровень, перк ежедневки
 """
 import time
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from handlers.daily import _next_reward, _offline_seconds, DAY_SECONDS
-from handlers.clans import _member_cap, _clan_xp_to_next, _daily_bonus
+import pytest
+
+from handlers.clans import _clan_xp_to_next, _daily_bonus, _member_cap
+from handlers.daily import DAY_SECONDS, _next_reward, _offline_seconds
 
 NOW = int(time.time())
 TODAY = NOW // DAY_SECONDS
@@ -37,7 +38,7 @@ async def test_claim_first_time(mock_time, mock_db):
     mock_db.fetch_val = AsyncMock(return_value=1)
     from handlers.daily import _claim
     p = _fake_player()
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 1
     assert p.tokens == 1
@@ -51,7 +52,7 @@ async def test_claim_streak_continues(mock_time, mock_db):
     mock_db.fetch_val = AsyncMock(return_value=1)
     from handlers.daily import _claim
     p = _fake_player(last_daily_claim=(TODAY - 1) * DAY_SECONDS, daily_streak=2)
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 3
     assert p.tokens == 2  # cycle[2] == 2
@@ -62,7 +63,7 @@ async def test_claim_streak_continues(mock_time, mock_db):
 async def test_claim_same_day_blocked(mock_time):
     from handlers.daily import _claim
     p = _fake_player(last_daily_claim=TODAY * DAY_SECONDS, daily_streak=5)
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is False
     assert p.daily_streak == 5
     p.update.assert_not_awaited()
@@ -75,7 +76,7 @@ async def test_claim_streak_resets_after_gap(mock_time, mock_db):
     mock_db.fetch_val = AsyncMock(return_value=1)
     from handlers.daily import _claim
     p = _fake_player(last_daily_claim=(TODAY - 3) * DAY_SECONDS, daily_streak=7)
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 1  # пропуск — стрик сброшен
     assert p.tokens == 1  # cycle[0]
@@ -96,7 +97,7 @@ async def test_offline_bonus_granted(mock_time, mock_db):
     from handlers.daily import _claim
     hours = 7  # >= OFFLINE_BONUS_HOURS (6)
     p = _fake_player(last_idle_at=NOW - hours * 3600)
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.tokens == 2  # 1 + 1 оффлайн-бонус
 
@@ -109,7 +110,7 @@ async def test_offline_bonus_denied_under_threshold(mock_time, mock_db):
     from handlers.daily import _claim
     hours = 3  # < OFFLINE_BONUS_HOURS
     p = _fake_player(last_idle_at=NOW - hours * 3600)
-    msg, credited = await _claim(p, "ru")
+    _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.tokens == 1  # без бонуса
 

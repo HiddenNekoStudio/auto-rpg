@@ -2,11 +2,9 @@
 Unit тесты для обработчиков бота.
 Использует unittest.mock для мокирования внешних зависимостей.
 """
-import asyncio
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
-from datetime import datetime
+from unittest.mock import MagicMock
 
+import pytest
 
 # --- Тесты функций парсинга ---
 

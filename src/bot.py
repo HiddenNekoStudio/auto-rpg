@@ -8,7 +8,6 @@ bot.py - Telegram AutoRPG
 """
 
 import logging
-import os
 import sys
 from pathlib import Path
 
@@ -16,6 +15,9 @@ from telegram import Bot
 from telegram.ext import Application, ApplicationBuilder
 
 import config as cfg
+
+# Re-export для legacy-импортов вида `from bot import ctime, item_string, ...`
+from services import ctime, format_short, item_string  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,6 @@ def get_bot() -> Bot | None:
 # ──────────────────────────────────────────────
 
 # Импортируем из services для избежания дублирования
-from services import ctime, format_short, item_string
 
 
 def readfile(e: str) -> list[str]:
@@ -58,7 +59,9 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
     force=True — игнорирует optin игрока (для админ-команд).
     """
     import asyncio
+
     from telegram.error import NetworkError, RetryAfter, TimedOut
+
     from db import Player
     if force:
         if player_uids is None:
@@ -104,9 +107,11 @@ async def send_to_announce(bot: Bot, text: str, parse_mode: str = "Markdown") ->
 
 def init_db():
     """Применяет миграции Alembic."""
-    from alembic.config import Config
-    from alembic import command
     from pathlib import Path
+
+    from alembic.config import Config
+
+    from alembic import command
 
     alembic_cfg_path = Path(__file__).parent.parent / "alembic.ini"
     if not alembic_cfg_path.exists():
@@ -126,9 +131,9 @@ async def post_init(app: Application) -> None:
     """Вызывается после старта бота — подключаем БД, задаём команды и запускаем циклы."""
     global _bot_instance
     from db import database
-    from health import set_db_connected
     from game.bosses import init_bosses
     from game.states import StateManager
+    from health import set_db_connected
     
     _bot_instance = app.bot
     
@@ -148,8 +153,9 @@ async def post_init(app: Application) -> None:
         logger.warning(f"State cleanup failed (non-fatal): {e}")
 
     # Устанавливаем ТОЛЬКО публичные команды (админ-команды скрыты)
+    # Не критично при неудаче — бот работает и без автогенерации списка команд
     from telegram import BotCommand
-    await app.bot.set_my_commands([
+    _ru_cmds = [
         BotCommand("start",   "Главное меню"),
         BotCommand("profile", "Твой профиль"),
         BotCommand("quest",   "Текущий квест"),
@@ -161,8 +167,8 @@ async def post_init(app: Application) -> None:
         BotCommand("pets",    "Питомцы"),
         BotCommand("hunt",    "Охота"),
         BotCommand("journal", "Дневник героя"),
-    ], language_code="ru")
-    await app.bot.set_my_commands([
+    ]
+    _en_cmds = [
         BotCommand("start",   "Main menu"),
         BotCommand("profile", "Your profile"),
         BotCommand("quest",   "Current quest"),
@@ -174,7 +180,12 @@ async def post_init(app: Application) -> None:
         BotCommand("pets",    "Pets"),
         BotCommand("hunt",    "Hunting"),
         BotCommand("journal", "Hero's journal"),
-    ], language_code="en")
+    ]
+    for cmds, lang in ((_ru_cmds, "ru"), (_en_cmds, "en")):
+        try:
+            await app.bot.set_my_commands(cmds, language_code=lang)
+        except Exception as e:
+            logger.warning(f"set_my_commands ({lang}) failed (non-fatal): {e}")
 
     # Запускаем HTTP сервер для healthcheck в том же event loop
     from health import start_http_server
@@ -186,9 +197,7 @@ async def post_init(app: Application) -> None:
     init_event_handlers(app.bot)
 
     # Загружаем плагины (импортируем модули для активации декораторов)
-    import plugins.monsters
-    import plugins.passive_skills
-    import plugins.boss_passives  # noqa: F401 — регистрирует BossPassivesPlugin
+
     # plugins.clans — демо-заглушка, не грузим в проде (дублирует registry пример)
     # plugins.shop / vip_shop / stars_shop — не через реестр, а через register_*_handlers
     from plugins.registry import PluginRegistry
@@ -232,16 +241,25 @@ def main():
     # БД создаём синхронно до старта event loop
     init_db()
 
-    from handlers import admin, user, alignment, jobs, listeners, maps, hunting
     from core.errors import global_error_handler
     from core.shutdown import GracefulShutdown, HealthChecker
+    from handlers import admin, alignment, hunting, jobs, listeners, maps, user
 
     builder = ApplicationBuilder().token(cfg.TELEGRAM_TOKEN)
 
     proxy_url = cfg.TELEGRAM_PROXY
     if proxy_url:
         from telegram.request import HTTPXRequest
-        builder = builder.request(HTTPXRequest(proxy=proxy_url))
+        # Таймауты передаём в HTTPXRequest, а не на builder: после
+        # builder.request(...) вызов connect/read/write timeout запрещён.
+        builder = builder.request(
+            HTTPXRequest(
+                proxy=proxy_url,
+                connect_timeout=cfg.TELEGRAM_TIMEOUT,
+                read_timeout=cfg.TELEGRAM_TIMEOUT,
+                write_timeout=cfg.TELEGRAM_TIMEOUT,
+            )
+        )
         logging.info("Используется прокси: %s", proxy_url.split("@")[-1] if "@" in proxy_url else "установлен")
 
     app = (
@@ -262,8 +280,10 @@ def main():
     app.add_error_handler(global_error_handler)
 
     # Middleware — о��новляет lastlogin и online=True при любом взаимодействии
-    from telegram.ext import TypeHandler
     import datetime as _dt
+
+    from telegram.ext import TypeHandler
+
     from db import Player as _Player
 
     async def update_activity(update, context):
@@ -345,7 +365,8 @@ def main():
     
     logging.info("Запуск %s v%s", cfg.GAME_NAME, cfg.VERSION)
     # run_polling управляет своим event loop — НЕ оборачиваем в asyncio.run()
-    app.run_polling(drop_pending_updates=True)
+    # bootstrap_retries: повторить загрузку при сетевых ошибках (PTB 22.x по умолчанию 0 = краш)
+    app.run_polling(drop_pending_updates=True, bootstrap_retries=cfg.TELEGRAM_BOOTSTRAP_RETRIES)
 
 
 if __name__ == "__main__":

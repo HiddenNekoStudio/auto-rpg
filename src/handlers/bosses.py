@@ -1,22 +1,13 @@
 """handlers/bosses.py — обработчики боссов"""
 import logging
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update
 from telegram.ext import CallbackQueryHandler, ContextTypes
 
-from db import Player, Boss
-from bot import ctime
-from i18n import t
+from db import Boss, Player
 from game.bosses import (
-    get_boss_at,
-    send_boss_encounter_alert,
     resolve_battle,
-    respawn_boss,
-    get_total_dps_from_equipment,
-    get_equipment_quality_rank,
-    battle_victory_chance,
 )
-import config as cfg
 
 
 async def callback_boss_fight(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -75,7 +66,6 @@ async def callback_boss_leave(update: Update, context: ContextTypes.DEFAULT_TYPE
         
         boss_id = query.data.removeprefix("boss_leave_")
         import json as json_module
-        import time
         boss = await Boss.objects.get_or_none(boss_id=boss_id)
         state_ctx = {}
         try:

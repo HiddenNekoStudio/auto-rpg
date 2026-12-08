@@ -1,8 +1,8 @@
 """
 handlers/pets.py — /pets команда и меню питомцев
 """
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from db import Player
 from game import pets as pets_api
@@ -38,14 +38,14 @@ def _bonus_text(conf: dict, mult: float, lang: str) -> str:
         parts.append(f"Gold +{int(b['gold_pct'] * mult)}%")
     if b.get("xp_pct"):
         parts.append(f"XP +{int(b['xp_pct'] * mult)}%")
-    sep = ", " if lang == "en" else ", "
+    sep = ", "
     return sep.join(parts)
 
 
 async def build_pets_text(player, lang: str):
     owned = {p.pet_id: p for p in await pets_api.get_owned(player.uid)}
     confs = pets_api.all_pets()
-    lines = ["🐾 <b>" + ("Питомцы" if lang == "en" else "Питомцы") + "</b>\n"]
+    lines = ["🐾 <b>" + "Питомцы" + "</b>\n"]
     if not confs:
         lines.append("Пока нет питомцев в мире.")
     for pet_id, conf in confs.items():
@@ -55,7 +55,7 @@ async def build_pets_text(player, lang: str):
     if eq and eq.pet_id in confs:
         conf = confs[eq.pet_id]
         mult = pets_api._level_mult(eq.level)
-        lines.append("✨ " + ("Активные бонусы:" if lang == "en" else "Активные бонусы:"))
+        lines.append("✨ " + "Активные бонусы:")
         lines.append(_bonus_text(conf, mult, lang))
 
     rows = []
@@ -63,15 +63,15 @@ async def build_pets_text(player, lang: str):
         if pet_id in owned:
             p = owned[pet_id]
             if not p.equipped:
-                label = "⚔️ " + ("Экипировать" if lang == "en" else "Экипировать")
+                label = "⚔️ " + "Экипировать"
                 rows.append([InlineKeyboardButton(f"{conf['icon']} {label}", callback_data=f"pet_equip_{pet_id}")])
             elif pets_api.can_evolve(p, player):
-                label = "✨ " + ("Эволюция" if lang == "en" else "Эволюция")
+                label = "✨ " + "Эволюция"
                 rows.append([InlineKeyboardButton(f"{conf['icon']} {label}", callback_data=f"pet_evolve_{pet_id}")])
         else:
             if conf.get("evolution"):
                 continue
-            label = "🪙 " + ("Купить" if lang == "en" else "Купить")
+            label = "🪙 " + "Купить"
             rows.append([InlineKeyboardButton(f"{conf['icon']} {label} ({conf.get('price_tokens', 5)}🪙)", callback_data=f"pet_buy_{pet_id}")])
     rows.append([InlineKeyboardButton(t(lang, "btn_profile"), callback_data="menu_profile")])
     keyboard = InlineKeyboardMarkup(rows)

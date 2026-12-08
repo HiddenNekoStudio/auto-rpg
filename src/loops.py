@@ -5,29 +5,26 @@ loops.py — игровые циклы
 обработку повышения уровня, глобальные события и управление циклами.
 """
 import asyncio
-from datetime import datetime
 import json
 import logging
 import os
 import random
 import time
-
-logger = logging.getLogger(__name__)
+from datetime import datetime
 
 from telegram.ext import Application
 
 import config as cfg
-from db import Player, Quest, database
 from bot import ctime, send_to_players
-from game.events import randomevent
-from game.challenge import challenge_opp
-from data.locations import get_location_coords
-from handlers.quests import get_player_locked_quest
-from core.event_bus import (
-    emit_idle_enter, emit_idle_exit,
-    emit_monster_defeated, emit_gold_changed, emit_global_event
-)
+from core.event_bus import emit_global_event
 from core.redis_cache import PlayerState
+from data.locations import get_location_coords
+from db import Player, Quest, database
+from game.challenge import challenge_opp
+from game.events import randomevent
+from handlers.quests import get_player_locked_quest
+
+logger = logging.getLogger(__name__)
 
 _use_redis = os.getenv("USE_REDIS", "false").lower() == "true"
 _player_state: PlayerState = None
@@ -109,8 +106,8 @@ async def levelup(bot, player: Player) -> None:
         bot: Экземпляр Telegram Bot.
         player: Игрок, получивший уровень.
     """
-    from loot import get_item
     from bot import item_string
+    from loot import get_item
 
     lang = player.lang or "ru"
     player.level    += 1
@@ -159,7 +156,7 @@ async def levelup(bot, player: Player) -> None:
         )
 
     try:
-        from game.acts import check_act_progress, act_name
+        from game.acts import act_name, check_act_progress
         for act in await check_act_progress(player):
             reward = f" (+{act.tokens} 🪙)" if act.tokens else ""
             label = "New act" if lang == "en" else "Новый акт"
@@ -168,7 +165,7 @@ async def levelup(bot, player: Player) -> None:
         logging.exception("acts check error uid=%s", player.uid)
 
     try:
-        from game.stats import grant_level_point, STAT_ICONS
+        from game.stats import STAT_ICONS, grant_level_point
         stat = await grant_level_point(player)
         text += f"\n\n{STAT_ICONS[stat]} +1 {stat.upper()}"
         # Характеристики меняют максимумы HP/MP/DPS — сбрасываем кэши
@@ -240,9 +237,9 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
             player.y = random.randint(player.y - move_big, player.y + move_big) % cfg.MAP_SIZE[1]
 
     if old_x != player.x or old_y != player.y:
-        from handlers.quests import check_location_quests
-        from game.quests import on_location_enter
         from data.locations import find_location
+        from game.quests import on_location_enter
+        from handlers.quests import check_location_quests
 
         await check_location_quests(bot, player)
 
@@ -250,7 +247,7 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
         if loc and loc.get("quest_enabled", False):
             await on_location_enter(player, loc.get("id"))
 
-        from game.bosses import get_boss_at, send_boss_encounter_alert, resolve_battle
+        from game.bosses import get_boss_at, resolve_battle, send_boss_encounter_alert
         state_ctx = {}
         try:
             if player.state_context:
@@ -321,7 +318,7 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
     xp_gain = int(xp_gain * xp_mult)
     
     # Prestige бонус XP
-    from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+    from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
     if has_prestige_xp_bonus(player):
         prestige_mult = get_prestige_xp_multiplier(player)
         xp_gain = int(xp_gain * prestige_mult)
@@ -455,7 +452,7 @@ async def main_loop(bot) -> None:
                 from game.races import get_race_xp_mult
                 idle_gain = int(idle_gain * get_race_xp_mult(p.race))
 
-                from plugins.vip_shop import has_prestige_xp_bonus, get_prestige_xp_multiplier
+                from plugins.vip_shop import get_prestige_xp_multiplier, has_prestige_xp_bonus
                 if has_prestige_xp_bonus(p):
                     idle_gain = int(idle_gain * get_prestige_xp_multiplier(p))
 
@@ -536,7 +533,7 @@ async def main_loop(bot) -> None:
                 coord_map.setdefault((p.x, p.y), []).append(p)
         
         # Ищем пару на одной координате
-        for (x, y), group in coord_map.items():
+        for group in coord_map.values():
             if len(group) >= 2 and random.random() <= 0.25:
                 player, opp = group[0], group[1]
                 try:
@@ -673,10 +670,11 @@ async def generate_daily_quests(bot) -> None:
         bot: Экземпляр Telegram Bot.
     """
     import random
-    from db import PlayerQuest
-    from handlers.quests import offer_quest
-    from game.quests import can_offer_new_quests, get_quest_slots_available
+
     from data.quest_config import QUEST_TYPE_CONFIG
+    from db import PlayerQuest
+    from game.quests import can_offer_new_quests, get_quest_slots_available
+    from handlers.quests import offer_quest
 
     players = await Player.get_active_players()
 
@@ -767,7 +765,7 @@ async def pet_loop(bot) -> None:
     if _pet_counter < cfg.PET_XP_INTERVAL:
         return
     _pet_counter = 0
-    from game.pets import refresh_cache, add_pet_xp
+    from game.pets import add_pet_xp, refresh_cache
     players = await Player.objects.filter(online=True).all()
     for p in players:
         try:
@@ -883,4 +881,4 @@ async def start_loops(app: Application) -> None:
         app: Экземпляр Application Telegram Bot.
     """
     await init_player_state()
-    asyncio.create_task(run_loops(app))
+    asyncio.create_task(run_loops(app))  # noqa: RUF006 — главный цикл живёт до shutdown
