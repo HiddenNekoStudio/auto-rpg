@@ -1,6 +1,6 @@
 # AutoRPG
 
-**Idle RPG Telegram Bot** — a full port of Discord AutoRPG to Telegram. Register your hero, go online, and watch them level up, fight monsters, explore dungeons, and gear up automatically.!
+**Idle RPG Telegram Bot** — a full port of Discord AutoRPG to Telegram. Register your hero, go online, and watch them level up, fight monsters, explore dungeons, and gear up automatically.
 
 ---
 
