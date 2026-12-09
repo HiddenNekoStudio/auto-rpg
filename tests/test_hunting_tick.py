@@ -45,6 +45,7 @@ def make_hunter(mode="epic", uid=9001):
     p.fight_streak = 0
     p.monster_kills = 0
     p.monster_deaths = 0
+    p.activity = "hunt"  # эксклюзивная активность: герой на охоте
     p.hunting_expires_at = int(time.time()) + 3600
     p.hunting_data = json.dumps({
         "mode": mode,
@@ -182,3 +183,66 @@ async def test_defeat_in_weak_is_escape_without_penalty():
     assert data["escapes"] == 1
     penalty.assert_not_called()
     finish.assert_not_called()
+
+
+# ─────────────────────────────────────
+# Новые тесты: ничья (лимит раундов) и снятие капа урона
+# ─────────────────────────────────────
+
+def _monster(hp: int, dps: int, **kw):
+    m = {"name": "M", "name_en": "M", "level": 10,
+         "max_hp": hp, "dps": dps, "element": "", "id": "m1"}
+    m.update(kw)
+    return m
+
+
+@pytest.mark.asyncio
+async def test_draw_on_round_cap_no_penalty():
+    """Лимит раундов при живых обоих — ничья: без штрафа и смерти."""
+    from game.hunting import auto_resolve_hunt_battle
+    player = make_hunter(mode="epic", uid=9201)
+    player.mp = 0  # без скиллов — чистый DPS-бой
+    monster = _monster(hp=1_000_000, dps=10)  # босс переживёт 20 раундов
+    result = await auto_resolve_hunt_battle(player, monster)
+    assert result["outcome"] == "draw"
+    assert result["player_won"] is False
+    assert result["hp_left"] > 0
+    assert result["monster_hp_left"] > 0
+
+
+@pytest.mark.asyncio
+async def test_round_cap_no_longer_phantom_death():
+    """В strong/epic ничья НЕ вызывает apply_death_penalty и finish_hunt."""
+    player = make_hunter(mode="epic", uid=9202)
+    with (
+        patch.object(hunting, "auto_resolve_hunt_battle", new_callable=AsyncMock) as battle,
+        patch.object(hunting, "apply_death_penalty", new_callable=AsyncMock) as penalty,
+        patch.object(hunting, "finish_hunt", new_callable=AsyncMock) as finish,
+    ):
+        battle.return_value = {
+            "outcome": "draw", "player_won": False,
+            "hp_left": 100, "mp_left": 50, "rounds": 20,
+            "monster_hp_left": 5000, "skills_used": [],
+        }
+        penalty.return_value = {"gold_lost": 0, "item_slot": None, "update_cols": []}
+        await hunting.process_hunting_tick(MagicMock(), player)
+
+    penalty.assert_not_called()
+    finish.assert_not_called()
+    data = saved_data(player)
+    assert data["died"] is False
+    assert data.get("stalemates", 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_damage_cap_removed_fast_kill():
+    """Без капа max_hp//3 сильный билд убивает монстра за <=3 раунда."""
+    from game.hunting import auto_resolve_hunt_battle
+    player = make_hunter(mode="epic", uid=9203)
+    player.mp = 0  # без скиллов
+    player.get_dps = MagicMock(return_value=600)  # p_dmg ~ 300/раунд
+    monster = _monster(hp=400, dps=10)
+    result = await auto_resolve_hunt_battle(player, monster)
+    assert result["outcome"] == "win"
+    # С капом (max_hp//3 ≈ 133/раунд) потребовалось бы 4 раунда.
+    assert result["rounds"] <= 3
