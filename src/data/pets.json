@@ -1,0 +1,183 @@
+{
+  "pets": {
+    "kitty": {
+      "name_ru": "Кот-компаньон",
+      "name_en": "Companion Cat",
+      "description_ru": "Мурлычет рядом и приносит удачу.",
+      "description_en": "Purrs nearby and brings luck.",
+      "icon": "🐱",
+      "price_tokens": 3,
+      "drop_chance": 0.04,
+      "drop_sources": [
+        "boss",
+        "rare"
+      ],
+      "bonuses": {
+        "dps_pct": 5,
+        "hp_pct": 5,
+        "def": 5,
+        "gold_pct": 3,
+        "xp_pct": 2
+      },
+      "evolves_to": "sabercat"
+    },
+    "wolf": {
+      "name_ru": "Боевой волк",
+      "name_en": "War Wolf",
+      "description_ru": "Верный хищник, усиливающий атаку.",
+      "description_en": "Loyal predator that boosts attack.",
+      "icon": "🐺",
+      "price_tokens": 8,
+      "drop_chance": 0.02,
+      "drop_sources": [
+        "boss",
+        "rare"
+      ],
+      "bonuses": {
+        "dps_pct": 10,
+        "hp_pct": 8,
+        "def": 10,
+        "gold_pct": 5,
+        "xp_pct": 3
+      },
+      "combat": {
+        "trigger_chance": 0.3,
+        "dmg_pct": 12
+      },
+      "evolves_to": "alphawolf"
+    },
+    "owl": {
+      "name_ru": "Мудрая сова",
+      "name_en": "Wise Owl",
+      "description_ru": "Ускоряет обучение и добычу золота.",
+      "description_en": "Speeds up learning and gold farming.",
+      "icon": "🦉",
+      "price_tokens": 8,
+      "drop_chance": 0.02,
+      "drop_sources": [
+        "boss",
+        "rare"
+      ],
+      "bonuses": {
+        "dps_pct": 5,
+        "hp_pct": 5,
+        "def": 5,
+        "gold_pct": 12,
+        "xp_pct": 8
+      },
+      "evolves_to": "archowl"
+    },
+    "dragonling": {
+      "name_ru": "Дракончик",
+      "name_en": "Dragonling",
+      "description_ru": "Редчайший спутник с огромным потенциалом.",
+      "description_en": "Rarest companion with huge potential.",
+      "icon": "🐲",
+      "price_tokens": 20,
+      "drop_chance": 0.005,
+      "drop_sources": [
+        "boss"
+      ],
+      "bonuses": {
+        "dps_pct": 15,
+        "hp_pct": 10,
+        "def": 20,
+        "gold_pct": 10,
+        "xp_pct": 8
+      },
+      "combat": {
+        "trigger_chance": 0.45,
+        "dmg_pct": 25
+      },
+      "evolves_to": "ancient_dragon"
+    },
+    "sabercat": {
+      "name_ru": "Саблезуб",
+      "name_en": "Sabertooth",
+      "description_ru": "Эволюция кота. Мощный хищник.",
+      "description_en": "Cat evolution. Fierce predator.",
+      "icon": "🐯",
+      "price_tokens": 0,
+      "drop_chance": 0.0,
+      "drop_sources": [],
+      "bonuses": {
+        "dps_pct": 10,
+        "hp_pct": 8,
+        "def": 8,
+        "gold_pct": 5,
+        "xp_pct": 4
+      },
+      "combat": {
+        "trigger_chance": 0.2,
+        "dmg_pct": 10
+      },
+      "evolution": true
+    },
+    "alphawolf": {
+      "name_ru": "Альфа-волк",
+      "name_en": "Alpha Wolf",
+      "description_ru": "Эволюция волка. Вожак стаи.",
+      "description_en": "Wolf evolution. Pack leader.",
+      "icon": "🐺",
+      "price_tokens": 0,
+      "drop_chance": 0.0,
+      "drop_sources": [],
+      "bonuses": {
+        "dps_pct": 18,
+        "hp_pct": 12,
+        "def": 15,
+        "gold_pct": 8,
+        "xp_pct": 5
+      },
+      "combat": {
+        "trigger_chance": 0.4,
+        "dmg_pct": 20
+      },
+      "evolution": true
+    },
+    "archowl": {
+      "name_ru": "Архисова",
+      "name_en": "Arch Owl",
+      "description_ru": "Эволюция совы. Мастер мудрости.",
+      "description_en": "Owl evolution. Master of wisdom.",
+      "icon": "🦉",
+      "price_tokens": 0,
+      "drop_chance": 0.0,
+      "drop_sources": [],
+      "bonuses": {
+        "dps_pct": 8,
+        "hp_pct": 8,
+        "def": 10,
+        "gold_pct": 15,
+        "xp_pct": 15
+      },
+      "combat": {
+        "trigger_chance": 0.25,
+        "dmg_pct": 12
+      },
+      "evolution": true
+    },
+    "ancient_dragon": {
+      "name_ru": "Древний дракон",
+      "name_en": "Ancient Dragon",
+      "description_ru": "Эволюция дракончика. Легенда мира.",
+      "description_en": "Dragonling evolution. World legend.",
+      "icon": "🐉",
+      "price_tokens": 0,
+      "drop_chance": 0.0,
+      "drop_sources": [],
+      "bonuses": {
+        "dps_pct": 30,
+        "hp_pct": 20,
+        "def": 30,
+        "gold_pct": 15,
+        "xp_pct": 12
+      },
+      "combat": {
+        "trigger_chance": 0.6,
+        "dmg_pct": 40
+      },
+      "evolution": true
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "crypt": {
+    "name_ru": "Забытый склеп",
+    "name_en": "Forgotten Crypt",
+    "min_level": 5,
+    "rooms": 5,
+    "hp_mult": 1.0,
+    "dps_mult": 0.9,
+    "xp_mult": 1.0,
+    "gold_mult": 1.0
+  },
+  "caverns": {
+    "name_ru": "Огненные пещеры",
+    "name_en": "Ember Caverns",
+    "min_level": 15,
+    "rooms": 7,
+    "hp_mult": 1.5,
+    "dps_mult": 1.1,
+    "xp_mult": 1.6,
+    "gold_mult": 1.6
+  },
+  "abyss": {
+    "name_ru": "Бездонная пропасть",
+    "name_en": "Bottomless Abyss",
+    "min_level": 30,
+    "rooms": 9,
+    "hp_mult": 2.2,
+    "dps_mult": 1.4,
+    "xp_mult": 2.6,
+    "gold_mult": 2.6
+  }
+}

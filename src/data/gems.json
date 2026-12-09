@@ -1,0 +1,49 @@
+{
+  "gems": {
+    "ruby": {
+      "name_ru": "Рубин", "name_en": "Ruby",
+      "icon": "🔴",
+      "dps_pct": 5,
+      "hp_pct": 0,
+      "def": 0,
+      "mp": 0,
+      "drop_weight": 35
+    },
+    "emerald": {
+      "name_ru": "Изумруд", "name_en": "Emerald",
+      "icon": "🟢",
+      "dps_pct": 0,
+      "hp_pct": 8,
+      "def": 0,
+      "mp": 0,
+      "drop_weight": 30
+    },
+    "sapphire": {
+      "name_ru": "Сапфир", "name_en": "Sapphire",
+      "icon": "🔵",
+      "dps_pct": 0,
+      "hp_pct": 0,
+      "def": 6,
+      "mp": 20,
+      "drop_weight": 25
+    },
+    "amethyst": {
+      "name_ru": "Аметист", "name_en": "Amethyst",
+      "icon": "🟣",
+      "dps_pct": 3,
+      "hp_pct": 4,
+      "def": 3,
+      "mp": 30,
+      "drop_weight": 20
+    },
+    "diamond": {
+      "name_ru": "Бриллиант", "name_en": "Diamond",
+      "icon": "💎",
+      "dps_pct": 12,
+      "hp_pct": 10,
+      "def": 10,
+      "mp": 50,
+      "drop_weight": 3
+    }
+  }
+}
