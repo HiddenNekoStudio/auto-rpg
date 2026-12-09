@@ -492,8 +492,12 @@ async def process_hunting_tick(bot, player) -> None:
         player.monster_kills = (player.monster_kills or 0) + 1
         update_cols.append("monster_kills")
         try:
+            from core.event_bus import emit_monster_defeated
+            # Квесты: ping для QuestService (без уведомления).
+            await emit_monster_defeated(player.uid, 0, 0, 0, monster.get("id", name_key), quest_ping=True)
             from game.quests import on_monster_defeated
-            await on_monster_defeated(player, name_key)
+            # Петы + достижения (квесты — через QuestService/события).
+            await on_monster_defeated(player, monster.get("id", name_key))
         except Exception as e:
             logger.debug(f"Quest progress error (hunt): {e}")
     else:

@@ -19,7 +19,7 @@ from bot import ctime, send_to_players
 from core.event_bus import emit_global_event
 from core.redis_cache import PlayerState
 from data.locations import get_location_coords
-from db import Player, Quest, database
+from db import Player, database
 from game.challenge import challenge_opp
 from game.events import randomevent
 from handlers.quests import get_player_locked_quest
@@ -599,7 +599,6 @@ async def quest_loop(bot) -> None:
     Args:
         bot: Экземпляр Telegram Bot.
     """
-    from ormar.exceptions import NoMatch
     global _daily_quest_counter, _quest_cleanup_counter
     
     _daily_quest_counter += cfg.INTERVAL
@@ -616,31 +615,6 @@ async def quest_loop(bot) -> None:
             else:
                 logger.error(f"Daily quest generation failed: {e}")
     
-    try:
-        quest = await Quest.objects.get()
-        count = (
-            await Player.objects.filter(onquest=True, online=True).count()
-            * cfg.INTERVAL
-        )
-        quest.currentxp += count
-        await quest.update(_columns=["currentxp"])
-
-        if quest.currentxp >= quest.endxp:
-            from game.quests import endquest
-            await endquest(bot, quest, win=True)
-        elif quest.deadline < int(datetime.today().timestamp()):
-            from game.quests import endquest
-            await endquest(bot, quest, win=False)
-    except NoMatch:
-        # Нет активного квеста — нормально
-        pass
-    except Exception as e:
-        err_msg = str(e).lower()
-        if "database" in err_msg or "connection" in err_msg or "sqlite" in err_msg or "postgresql" in err_msg:
-            logger.error(f"Quest fetch failed (DB unavailable): {e}")
-        else:
-            logger.warning(f"Quest loop error: {e}")
-
     # ── Удаление истёкших активных квестов ──────────
     try:
         from game.quests import check_expired_quests

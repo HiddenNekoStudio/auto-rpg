@@ -206,6 +206,12 @@ async def accept_quest_callback(update, context):
     quest.status = "active"
     quest.accepted_at = int(time.time())
     await quest.update()
+    # Кэш QuestService: сброс, чтобы новый активный квест был виден при событиях.
+    try:
+        from services.quest_service import QuestService
+        QuestService().invalidate(player.uid)
+    except Exception:
+        pass
     
     goal_label = "🎯 Цель: " if lang != "en" else "🎯 Goal: "
     reward_label = "🎁 Награда: " if lang != "en" else "🎁 Reward: "
@@ -333,11 +339,6 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
     
     quest = await PlayerQuest.objects.create(
         player_uid=player.uid,
-        quest_id=0,
-        quest_id_str="",
-        location_name="",
-        location_x=0,
-        location_y=0,
         quest_key=quest_data["quest_key"],
         quest_type=quest_data["quest_type"],
         category=quest_data["category"],
@@ -492,9 +493,12 @@ async def schedule_auto_accept(player_uid: int, quest_key: str, mode: str, bot):
     quest.accepted_at = int(time.time())
     quest.expires_at = quest.expires_at or (int(time.time()) + 86400)
     await quest.update()
-    
-    player.onquest = True
-    await player.update(_columns=["onquest"])
+    # Кэш QuestService: сброс, чтобы новый активный квест был виден при событиях.
+    try:
+        from services.quest_service import QuestService
+        QuestService().invalidate(player_uid)
+    except Exception:
+        pass
     
     if mode == "notify":
         from bot import send_to_players
@@ -727,7 +731,12 @@ async def take_quest_callback(update, context):
     quest_take_type = parts[2]
 
     from data.quests import generate_quest
-    from game.quests import can_offer_new_quests
+    from game.quests import can_offer_new_quests, is_quest_on_cooldown, apply_quest_cooldown
+
+    # Анти-спам: пауза между принятиями новых квестов.
+    if await is_quest_on_cooldown(player):
+        await safe_edit(query, "⏳ Подожди немного — квесты уже скоро" if lang != "en" else "⏳ Quests soon")
+        return
 
     if not await can_offer_new_quests(player):
         await safe_edit(query, "❌ Нет свободных слотов для квестов" if lang != "en" else "❌ No free quest slots")
@@ -740,11 +749,6 @@ async def take_quest_callback(update, context):
 
     quest = await PlayerQuest.objects.create(
         player_uid=player.uid,
-        quest_id=0,
-        quest_id_str="",
-        location_name="",
-        location_x=0,
-        location_y=0,
         quest_key=quest_data["quest_key"],
         quest_type=quest_data["quest_type"],
         category=quest_data["category"],
@@ -762,6 +766,9 @@ async def take_quest_callback(update, context):
         expires_at=quest_data.get("expires_at", 0),
         created_at=int(time.time()),
     )
+
+    # Анти-спам: установить кулдаун принятия новых квестов.
+    await apply_quest_cooldown(player)
 
     text = (
         f"{t(lang, 'quest_accepted')}\n\n"
