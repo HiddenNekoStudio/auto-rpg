@@ -271,10 +271,16 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
 
             if should_trigger:
                 lang = player.lang or "ru"
-                alert_sent = await send_boss_encounter_alert(bot, player, boss, zone_type, lang)
-                
-                if alert_sent and zone_type == "auto":
-                    await resolve_battle(bot, player, boss, forced=True, lang=lang)
+                # Герой в активной боевой активности (охота/подземелье/арена) —
+                # авто-бой с боссом не запускаем: запись снапшота боя гонится
+                # бы со тиком активности. Движение и реген при этом работают.
+                in_activity = getattr(player, "activity", "") not in (None, "")
+                alert_sent = False
+                if not in_activity:
+                    alert_sent = await send_boss_encounter_alert(bot, player, boss, zone_type, lang)
+
+                    if alert_sent and zone_type == "auto":
+                        await resolve_battle(bot, player, boss, forced=True, lang=lang)
 
                 # reload state_ctx чтобы подхватить кулдауны сохранённые send_boss_encounter_alert / resolve_battle
                 try:
@@ -393,6 +399,12 @@ async def main_loop(bot) -> None:
     
     if went_offline:
         for p in went_offline:
+            # Чистим временное боевое состояние (fury) у оффлайн-игрока.
+            try:
+                from game.combat import reset_fury
+                reset_fury(p.uid)
+            except Exception as e:
+                logging.error("offline fury reset error uid=%s: %s", getattr(p, "uid", "?"), e)
             try:
                 p.total_offline_seconds = (p.total_offline_seconds or 0) + max(0, now - (p.last_online_at or now))
                 p.last_online_at = 0

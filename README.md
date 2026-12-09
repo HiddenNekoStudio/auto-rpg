@@ -57,7 +57,7 @@ nano .env  # set TELEGRAM_TOKEN
 # 2. Create data directory
 mkdir -p data
 
-# 3. Build and start (5 containers)
+# 3. First start: build the local fallback image (6 containers)
 docker compose up -d --build
 
 # 4. View logs
@@ -73,6 +73,37 @@ docker compose logs -f autorpg
 | `autorpg` | The main bot application |
 | `monitor` | Web dashboard on port `8082` |
 | `vpn_monitor` | Monitors VPN health, auto-restarts on failure |
+| `watchtower` | Pulls a new `autorpg` image and restarts the bot after publication |
+
+### Automatic deployment from GitHub
+
+Every push to `master` runs the GitHub Actions workflow
+`.github/workflows/publish-image.yml`. It builds the app image and publishes
+`ghcr.io/hiddennekostudio/auto-rpg:latest`. The `watchtower` service checks that
+image every `WATCHTOWER_POLL_INTERVAL` seconds (default: `300`) and restarts only
+`autorpg` when its digest changes. Before the first push that includes this
+workflow, use `docker compose up -d --build`: Compose creates a local fallback
+image under the same tag.
+
+For a private GitHub Container Registry package, create a separate Docker
+configuration for Watchtower on the server. It must contain an `auths` entry;
+this avoids Docker Desktop credential helpers, which are not available inside
+the Watchtower container:
+
+```bash
+mkdir -p .watchtower
+docker --config "$PWD/.watchtower" login ghcr.io
+printf '\nWATCHTOWER_DOCKER_CONFIG=./.watchtower\n' >> .env
+```
+
+Use a GitHub personal access token with the `read:packages` scope as the password.
+Restart the service after logging in: `docker compose up -d --force-recreate watchtower`.
+The `.watchtower` directory contains credentials and is excluded from Git. To change the
+polling period, set `WATCHTOWER_POLL_INTERVAL` in `.env`, for example `60`.
+
+If the Docker daemon reports that Watchtower client API `1.25` is too old, the
+included configuration forces API `1.44`. Override it only if the daemon reports
+a higher minimum, using `WATCHTOWER_DOCKER_API_VERSION` in `.env`.
 
 ---
 

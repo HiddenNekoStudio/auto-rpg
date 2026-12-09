@@ -222,6 +222,13 @@ async def auto_resolve_hunt_battle(player, monster: dict) -> dict:
 
     skill_cd = {}
     skill_levels = {}
+    # Все уровни активных скиллов одним запросом (раньше — по одному на скилл).
+    try:
+        from db import PlayerActiveSkill
+        for rec in await PlayerActiveSkill.objects.filter(player_uid=player.uid).all():
+            skill_levels[rec.skill_id] = rec.level
+    except Exception:
+        pass
     rounds = 0
     total_heal = 0
     skills_used = []
@@ -239,10 +246,6 @@ async def auto_resolve_hunt_battle(player, monster: dict) -> dict:
         w_mult = combat.weakness_mult(weapon_element, monster)
         if w_mult > 1.0:
             p_dmg = int(p_dmg * w_mult)
-
-        max_per_round = max(1, monster_max_hp // 3)
-        if p_dmg > max_per_round:
-            p_dmg = max_per_round
 
         skill = await _choose_hunt_skill(player, player_hp, player_max_hp, player_mp,
                                          skill_cd, rounds, skill_levels)
@@ -292,9 +295,14 @@ async def auto_resolve_hunt_battle(player, monster: dict) -> dict:
         if monster.get("lifesteal", 0) > 0 and m_dmg > 0:
             monster_hp = min(monster_max_hp, monster_hp + int(m_dmg * monster["lifesteal"]))
 
-    player_won = monster_hp <= 0 and player_hp > 0
+    # Лимит раундов при живых обоих — ничья, а не поражение.
+    if rounds >= cfg.HUNTING_MAX_ROUNDS and player_hp > 0 and monster_hp > 0:
+        outcome = "draw"
+    else:
+        outcome = "win" if monster_hp <= 0 else "loss"
     return {
-        "player_won": player_won,
+        "player_won": outcome == "win",
+        "outcome": outcome,
         "hp_left": player_hp,
         "mp_left": player_mp,
         "rounds": rounds,
@@ -380,6 +388,11 @@ async def start_hunt(player, mode: str, duration: int) -> tuple[bool, str]:
     if duration not in cfg.HUNTING_DURATIONS:
         return False, "invalid"
 
+    # Эксклюзивность: герой уже в подземелье/арене — охота не стартует.
+    from game.activity import ACTIVITY_HUNT, claim_activity
+    if not await claim_activity(player, ACTIVITY_HUNT):
+        return False, "busy"
+
     data = {
         "mode": mode,
         "duration": duration,
@@ -431,6 +444,13 @@ async def process_hunting_tick(bot, player) -> None:
         await player.update(_columns=["hunting_expires_at"])
         return
 
+    # Эксклюзивность: активность могла быть отпущена (отмена/рестарт бота).
+    from game.activity import ACTIVITY_HUNT
+    if player.activity != ACTIVITY_HUNT:
+        player.hunting_expires_at = 0
+        await player.update(_columns=["hunting_expires_at"])
+        return
+
     if player.hunting_expires_at <= now:
         await _finish_and_notify(bot, player)
         return
@@ -470,7 +490,11 @@ async def process_hunting_tick(bot, player) -> None:
     player.mp = max(0, result["mp_left"])
     update_cols = ["hp", "mp"]
 
-    if result["player_won"]:
+    # win — победа; loss — смерть (штраф в strong/epic); draw — лимит раундов,
+    # оба живы: штрафа нет, охота продолжается.
+    outcome = result.get("outcome") or ("win" if result["player_won"] else "loss")
+
+    if outcome == "win":
         data["kills"] = kills + 1
         lang = player.lang or "ru"
         name_key = monster["name_en"] if lang == "en" else monster["name"]
@@ -500,6 +524,9 @@ async def process_hunting_tick(bot, player) -> None:
             await on_monster_defeated(player, monster.get("id", name_key))
         except Exception as e:
             logger.debug(f"Quest progress error (hunt): {e}")
+    elif outcome == "draw":
+        # Ничья (лимит раундов): без штрафа, без смерти — просто продолжение.
+        data["stalemates"] = data.get("stalemates", 0) + 1
     else:
         # Поражение: слабый режим — просто отступление, остальные — смерть со штрафом.
         if mode == "weak":
@@ -579,6 +606,8 @@ async def finish_hunt(bot, player) -> dict:
     data = get_hunt_data(player)
     player.hunting_expires_at = 0
     player.hunting_data = "{}"
+    from game.activity import ACTIVITY_HUNT, release_activity
+    await release_activity(player, ACTIVITY_HUNT)
     update_cols = ["hunting_expires_at", "hunting_data"]
 
     summary = {
@@ -649,6 +678,8 @@ async def finish_hunt(bot, player) -> dict:
 async def cancel_hunt(player) -> dict:
     """Досрочно прервать охоту: выдать сырое накопленное без бонусов."""
     data = get_hunt_data(player)
+    from game.activity import ACTIVITY_HUNT, release_activity
+    await release_activity(player, ACTIVITY_HUNT)
     summary = {
         "mode": data.get("mode", "weak"),
         "kills": data.get("kills", 0),

@@ -40,9 +40,16 @@ services:
         max-file: "3"
 
   autorpg:
+    # Образ публикуется GitHub Actions в GHCR. Watchtower подтягивает тег latest
+    # после каждого коммита в master и перезапускает только этот контейнер.
+    image: "${AUTORPG_IMAGE:-ghcr.io/hiddennekostudio/auto-rpg:latest}"
+    # Нужен для самого первого старта, когда образ ещё не опубликован в GHCR.
     build: .
-    container_name: tg_autorpg
+    # Do not set container_name here: Watchtower recreates this container and
+    # Compose must be able to manage the replacement by its service labels.
     restart: unless-stopped
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
     network_mode: "service:vpn"
     depends_on:
       vpn:
@@ -141,6 +148,30 @@ services:
       - BACKUP_DIR=/app/backups
       - STARTUP_GRACE=20
       - CONSECUTIVE_FAILURES_REQUIRED=3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 128m
+    cpus: 0.2
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: tg_autorpg_watchtower
+    restart: unless-stopped
+    command: --label-enable --cleanup --interval ${WATCHTOWER_POLL_INTERVAL:-300}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # For a private GHCR image, mount a config.json with an `auths` entry.
+      - ${WATCHTOWER_DOCKER_CONFIG:-$HOME/.docker}/config.json:/config.json:ro
+    environment:
+      # Watchtower uses an old Docker SDK by default (API 1.25), while recent
+      # Docker daemons require API 1.44 or newer.
+      - DOCKER_API_VERSION=${WATCHTOWER_DOCKER_API_VERSION:-1.44}
+      - WATCHTOWER_NOTIFICATIONS=${WATCHTOWER_NOTIFICATIONS:-}
+    security_opt:
+      - "no-new-privileges:true"
     logging:
       driver: "json-file"
       options:
