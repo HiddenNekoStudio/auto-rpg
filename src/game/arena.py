@@ -122,6 +122,8 @@ async def process_arena_tick(bot, player: Player, run: ArenaRun) -> None:
         run.status = "failed"
         run.best_wave = max(run.best_wave, wave - 1)
         data["tokens"] = data.get("tokens", 0)
+        from game.activity import ACTIVITY_ARENA, release_activity
+        await release_activity(player, ACTIVITY_ARENA)
         from game.combat import reset_fury
         reset_fury(player.uid, cfg.FURY_RESET_LOSS)
         await _save(run, data, extra_cols=["hp", "mp"])

@@ -37,12 +37,11 @@ async def release_activity(player, kind: str) -> None:
     """Отпустить активность (только если она наша — иначе не трогаем)."""
     try:
         await database.execute(
-            "UPDATE users SET activity = NULL WHERE uid = :uid AND activity = :a",
+            "UPDATE users SET activity = '' WHERE uid = :uid AND activity = :a",
             {"a": kind, "uid": player.uid},
         )
     except Exception as e:
         logger.error(f"release_activity error uid={player.uid} kind={kind}: {e}")
-
 
 async def get_activity_kind(player_uid: int) -> str | None:
     """Текущая активность игрока (None — свободен)."""

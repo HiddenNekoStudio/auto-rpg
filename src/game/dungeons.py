@@ -150,6 +150,8 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
         # Поражение и ничья (лимит раундов) для подземелья одинаковы: забег
         # провален, штрафа на уровень/предметы нет.
         run.status = "failed"
+        from game.activity import ACTIVITY_DUNGEON, release_activity
+        await release_activity(player, ACTIVITY_DUNGEON)
         from game.combat import reset_fury
         reset_fury(player.uid, cfg.FURY_RESET_LOSS)
         await _save(run, data, extra_cols=["hp", "mp"])
@@ -181,6 +183,8 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
 
     run.last_tick_at = now
     if floor >= dungeon["rooms"]:
+        from game.activity import ACTIVITY_DUNGEON, release_activity
+        await release_activity(player, ACTIVITY_DUNGEON)
         run.status = "won"
         data["tokens"] = cfg.DUNGEON_TOKEN_REWARD
         player.tokens = (player.tokens or 0) + cfg.DUNGEON_TOKEN_REWARD
