@@ -29,6 +29,7 @@ def _fake_player(**kw):
     p.update = AsyncMock()
     p.sync_max_hp_mp = MagicMock()
     p.get_max_hp = MagicMock(return_value=kw.get("max_hp", 1000))
+    p.activity = "dungeon"  # эксклюзивная активность: герой в подземелье
     return p
 
 
@@ -54,8 +55,10 @@ def test_load_dungeons():
 
 
 @pytest.mark.asyncio
+@patch("game.activity.claim_activity")
 @patch("game.dungeons.DungeonRun")
-async def test_start_run(mock_run):
+async def test_start_run(mock_run, mock_claim):
+    mock_claim.return_value = True  # эксклюзивность: заявка принята
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
     mock_run.objects.create = AsyncMock()
     from game.dungeons import start_run

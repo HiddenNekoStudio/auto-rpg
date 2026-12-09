@@ -114,7 +114,7 @@ async def _process_active_quests(
 
         # Атомарное увеличение (не больше target_count).
         await database.execute(
-            "UPDATE player_quests SET progress = MIN(progress + :d, :tc), "
+            "UPDATE player_quests SET progress = LEAST(progress + :d, :tc), "
             "last_progress_at = :ts WHERE quest_key = :k AND status = 'active' AND progress < :tc",
             {"d": delta, "tc": quest.target_count, "ts": now, "k": quest.quest_key},
         )
