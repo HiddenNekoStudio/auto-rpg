@@ -69,30 +69,12 @@ basemeta = ormar.OrmarConfig(
 )
 
 
-class Quest(ormar.Model):
-    ormar_config = basemeta.copy(tablename="quests")
-
-    qid: int = ormar.Integer(primary_key=True)
-    players: str = ormar.Text()
-    goal: str = ormar.Text()
-    endxp: int = ormar.Integer()
-    currentxp: int = ormar.Integer()
-    deadline: int = ormar.Integer()
-
-
 class PlayerQuest(ormar.Model):
     """Новая система квестов - гибкая архитектура."""
     ormar_config = basemeta.copy(tablename="player_quests")
 
     id: int = ormar.Integer(primary_key=True)
     player_uid: int = ormar.BigInteger(index=True)
-    
-    # Legacy fields from old system (set to defaults for new quests)
-    quest_id: int = ormar.Integer(default=0)
-    quest_id_str: str = ormar.String(max_length=50, default="")  # Legacy string ID
-    location_name: str = ormar.String(max_length=100, default="")
-    location_x: int = ormar.Integer(default=0)
-    location_y: int = ormar.Integer(default=0)
     
     # ID и тип
     quest_key: str = ormar.String(max_length=36, unique=True, default="")  # UUID для callback
@@ -539,7 +521,7 @@ async def create_indexes():
     ]
     for sql in indexes:
         try:
-            await database.execute(sqlalchemy.text(sql))
+            await database.execute(sql)
         except Exception as e:
             logging.error("Index creation failed: %s", e)
 

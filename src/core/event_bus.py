@@ -145,12 +145,39 @@ async def emit_item_gained(player_uid: int, item: dict, slot: str, replaced: boo
     ))
 
 
-async def emit_monster_defeated(player_uid: int, xp_gained: int, gold_gained: int, monster_level: int):
-    """Emit monster defeated."""
+async def emit_monster_defeated(player_uid: int, xp_gained: int, gold_gained: int, monster_level: int, monster_id: str = "", quest_ping: bool = False):
+    """Emit monster defeated.
+
+    Args:
+        player_uid: UID игрока.
+        xp_gained: Полученный опыт.
+        gold_gained: Полученное золото.
+        monster_level: Уровень монстра.
+        monster_id: id монстра (для квестов по виду).
+        quest_ping: True, если это «чистый» сигнал для сервиса квестов
+            (без отправки уведомления) — чтобы не дублировать сообщения.
+    """
+    data = {
+        "xp_gained": xp_gained,
+        "gold_gained": gold_gained,
+        "monster_level": monster_level,
+        "monster_id": monster_id,
+    }
+    if quest_ping:
+        data["quest_ping"] = True
     await event_bus.publish(GameEvent(
         event_type=EventType.PLAYER_MONSTER_DEFEATED,
         player_uid=player_uid,
-        data={"xp_gained": xp_gained, "gold_gained": gold_gained, "monster_level": monster_level}
+        data=data,
+    ))
+
+
+async def emit_boss_defeated(player_uid: int, boss_id: str, team_size: int = 1):
+    """Emit boss defeated."""
+    await event_bus.publish(GameEvent(
+        event_type=EventType.PLAYER_BOSS_DEFEATED,
+        player_uid=player_uid,
+        data={"boss_id": boss_id, "team_size": team_size}
     ))
 
 

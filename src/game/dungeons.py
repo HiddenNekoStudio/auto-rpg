@@ -154,8 +154,12 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
     player.nextxp = max(player.currentxp + 1, player.nextxp - xp)
     player.gold += gold
     try:
+        from core.event_bus import emit_monster_defeated
+        # Квесты: ping для QuestService (без уведомления).
+        await emit_monster_defeated(player.uid, 0, 0, 0, monster.get("id", name_key), quest_ping=True)
         from game.quests import on_monster_defeated
-        await on_monster_defeated(player, name_key)
+        # Петы + достижения (квесты — через QuestService/события).
+        await on_monster_defeated(player, monster.get("id", name_key))
     except Exception as e:
         logger.debug("Quest progress error (dungeon): %s", e)
 

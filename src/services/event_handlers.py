@@ -76,12 +76,18 @@ async def handle_item_gained(event: GameEvent) -> None:
 
 
 async def handle_monster_defeated(event: GameEvent) -> None:
-    """Обработка победы над монстром."""
+    """Обработка победы над монстром.
+
+    События с quest_ping=True — чистый сигнал для QuestService (без XP/золота),
+    не отправляем уведомление, чтобы не дублировать сообщения.
+    """
     if not _bot:
         return
 
     data = event.data
     player_uid = event.player_uid
+    if data.get("quest_ping"):
+        return
 
     try:
         player = await Player.objects.get(uid=player_uid)

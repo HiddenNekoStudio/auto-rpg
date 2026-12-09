@@ -196,6 +196,15 @@ async def post_init(app: Application) -> None:
     from services.event_handlers import init_event_handlers
     init_event_handlers(app.bot)
 
+    # Сервис прогресса квестов: подписывается на события EventBus
+    # (monster_defeated / boss_defeated / xp_gained) и атомарно двигает прогресс.
+    try:
+        from services.quest_service import QuestService
+        QuestService()  # ленивое создание + подписка на события
+        logger.info("QuestService initialized")
+    except Exception as e:
+        logger.warning(f"QuestService init failed (non-fatal): {e}")
+
     # Загружаем плагины (импортируем модули для активации декораторов)
 
     # plugins.clans — демо-заглушка, не грузим в проде (дублирует registry пример)

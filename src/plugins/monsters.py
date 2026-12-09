@@ -1262,7 +1262,11 @@ class MonsterEncountersPlugin(GamePlugin):
                 logger.error(f"Win streak progress error: {e}")
 
             try:
+                from core.event_bus import emit_monster_defeated
+                # Квесты: ping для QuestService (без уведомления).
+                await emit_monster_defeated(player.uid, 0, 0, 0, getattr(monster, "_id", ""), quest_ping=True)
                 from game.quests import on_monster_defeated
+                # Петы + достижения (квесты — через QuestService/события).
                 await on_monster_defeated(player, getattr(monster, "_id", ""))
             except Exception as e:
                 logger.error(f"Quest progress error: {e}")
