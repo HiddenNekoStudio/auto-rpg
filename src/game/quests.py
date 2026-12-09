@@ -12,123 +12,11 @@ from data.quest_config import (
     calculate_rewards,
     is_expired,
 )
+import sqlalchemy
 from db import Player, PlayerQuest, database
+from core.event_bus import emit_boss_defeated, emit_xp_changed
 
-# ═══════════════════════════════════════════════════════════════
-# MONSTER TYPE NORMALIZER — маппинг русских имён в типы
-# ═══════════════════════════════════════════════════════════════
 
-_MONSTER_TYPE_MAP = {
-    # Крысы
-    "Бешеная Крыса": "rat",
-    "Mad Rat": "rat",
-    # Гоблины
-    "Больной Гоблин": "goblin",
-    "Sick Goblin": "goblin",
-    # Помидор
-    "Помидор": "plant",
-    "Tomato": "plant",
-    # Пёс
-    "Паршивый Пёс": "canine",
-    "Mangy Dog": "canine",
-    # Пульсирующая масса
-    "Пульсирующая Масса": "slime",
-    "Pulsating Mass": "slime",
-    # Двойник
-    "Двойник": "doppelganger",
-    "Doppelganger": "doppelganger",
-    # Попугай
-    "Кричащий Попугай": "parrot",
-    "Screaming Parrot": "parrot",
-    # Бродяга
-    "Злобный Бродяга": "bandit",
-    "Evil Vagrant": "bandit",
-    # Дилетант
-    "Профессиональный Дилетант": "amateur",
-    "Professional Amateur": "amateur",
-    # Садист
-    "Садистский Садист": "sadist",
-    "Sadistic Sadist": "sadist",
-    # Прокрастинатор
-    "Стойкий Прокрастинатор": "slacker",
-    "Stubborn Procrastinator": "slacker",
-    # Фурри
-    "Конвенционный Фурри": "furry",
-    "Furry Convention": "furry",
-    # Крабы
-    "Клацающие Крабы": "crab",
-    "Clacking Crabs": "crab",
-    # Драконы
-    "Позолоченный Дракон": "dragon",
-    "Gilded Dragon": "dragon",
-    "Дракон": "dragon",
-    "Dragon": "dragon",
-    # Вор
-    "Удачливый Вор": "thief",
-    "Lucky Thief": "thief",
-    # Отряд
-    "Военный Отряд": "military",
-    "War Party": "military",
-    # Бабуля
-    "Бабуля": "undead",
-    "Grandma": "undead",
-    # Вампиры
-    "Голодные Кровопийцы": "vampire",
-    "Hungry Bloodsuckers": "vampire",
-    "Теневой Вампир": "vampire",
-    "Shadow Vampire": "vampire",
-    # Пчела
-    "Пчела": "bee",
-    "Bee": "bee",
-    # Лесоруб
-    "Косолапый Лесоруб": "lumberjack",
-    "Clumsy Lumberjack": "lumberjack",
-    # Троглодит
-    "Троглодит": "troglodyte",
-    "Troglodyte": "troglodyte",
-    # Големы
-    "Ледяной Голе��": "golem",
-    "Ice Golem": "golem",
-    # Рыцари
-    "Костяной Рыцарь": "undead_knight",
-    "Bone Knight": "undead_knight",
-    # Змеи
-    "Морской Змей": "serpent",
-    "Sea Serpent": "serpent",
-    # Ведьмы
-    "Кровавая Ведьма": "witch",
-    "Blood Witch": "witch",
-    # Элементали
-    "Огненный Элементаль": "elemental",
-    "Fire Elemental": "elemental",
-    # Редис
-    "Переросший Редис": "plant",
-    "Giant Radish": "plant",
-    # Кунзиле
-    "Дух Кунзиле": "spirit",
-    "Spirit of Kunzile": "spirit",
-}
-
-def _normalize_monster_type(monster_name: str) -> str:
-    """Нормализовать имя монстра в тип для квестов"""
-    if not monster_name:
-        return ""
-    mapped = _MONSTER_TYPE_MAP.get(monster_name, "")
-    if mapped:
-        return mapped
-    # Fallback: имена из monsters.json (name_ru/name_en → id),
-    # устойчив к декоративным префиксам («👑», «Мессианский », «✨ Имя (…)»).
-    name = monster_name
-    for deco in ("👑", "⭐", "✨"):
-        name = name.replace(deco, "")
-    if "(" in name and name.endswith(")"):
-        name = name[name.index("(") + 1 : -1]
-    name = name.strip()
-    from game.factories import MonsterFactory
-    for m in MonsterFactory.get_config()._data:
-        if name in (m.get("name_ru"), m.get("name_en")):
-            return m.get("id", "")
-    return ""
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -175,108 +63,122 @@ async def send_quest_progress_notification(player: Player, quest: PlayerQuest, n
 # QUEST PROGRESS CHECKER
 # ═══════════════════════════════════════════════════════════════
 
+async def _process_active_quests(
+    player: Player,
+    active_quests: list,
+    event_type: str,
+    target_id: str,
+    event_data: dict,
+):
+    """Атомарная обработка списка активных квестов (общая логика прогресса).
+
+    Используется и check_quest_progress, и QuestService. Принимает уже
+    отфильтрованный список (или из кэша) — дублирующий запрос не делает.
+    """
+    now = int(time.time())
+    visited_locations: set = set()
+
+    for quest in active_quests:
+        # Соответствие цели: точный id, "*" (любой) или пустой.
+        if target_id != "*" and quest.target_id not in ("*", ""):
+            if quest.target_id != target_id:
+                continue
+
+        if quest.category == "explore_any" and target_id != "*":
+            if target_id in visited_locations:
+                continue
+            visited_locations.add(target_id)
+
+        # Дедлайн (0/None = бессрочно).
+        if is_expired(quest):
+            await fail_quest(player, quest)
+            continue
+
+        old_progress = quest.progress
+
+        # Сколько прогресса добавить за это событие.
+        if quest.category == "win_battle":
+            delta = max(0, event_data.get("count", 1) - old_progress)
+        elif quest.category == "earn_xp":
+            delta = max(1, event_data.get("amount", 1))
+        elif (quest.category == "kill_monster"
+                and target_id != "*"
+                and quest.target_id not in ("*", "")):
+            # Квест на конкретный вид: двойной прогресс.
+            delta = cfg.QUEST_TARGET_PROGRESS_MULT
+        else:
+            delta = 1
+
+        if delta <= 0:
+            continue
+
+        # Атомарное увеличение (не больше target_count).
+        await database.execute(
+            "UPDATE player_quests SET progress = MIN(progress + :d, :tc), "
+            "last_progress_at = :ts WHERE quest_key = :k AND status = 'active' AND progress < :tc",
+            {"d": delta, "tc": quest.target_count, "ts": now, "k": quest.quest_key},
+        )
+
+        # Атомарное клейм-завершение: ровно один конкурент выигрывает.
+        claimed = False
+        conn = await database.connection()
+        result = await conn.execute(
+            "UPDATE player_quests SET status = 'completed', completed_at = :ts "
+            "WHERE quest_key = :k AND status = 'active' AND progress >= :tc",
+            {"ts": now, "k": quest.quest_key, "tc": quest.target_count},
+        )
+        claimed = bool(getattr(result, "rowcount", 0))
+
+        # Обновляем локальную копию.
+        quest.last_progress_at = now
+        if claimed:
+            quest.status = "completed"
+            quest.completed_at = now
+            quest.progress = quest.target_count
+            await complete_quest(player, quest)
+        else:
+            quest.progress = min(old_progress + delta, quest.target_count)
+
+        # Пороги 25/50/75 (только если квест ещё не завершён).
+        if not claimed and quest.target_count > 1:
+            new_pct = int(quest.progress / quest.target_count * 100)
+            old_pct = int(old_progress / quest.target_count * 100)
+            for threshold in QUEST_THRESHOLDS:
+                if old_pct < threshold <= new_pct:
+                    await send_quest_progress_notification(player, quest, threshold)
+
+
 async def check_quest_progress(
     player: Player,
     event_type: str,
     event_data: dict
 ):
     """
-    Main функция проверки прогресса квестов.
+    Функция проверки прогресса квестов (атомарная).
     Вызывается из game events после побед, получения XP и т.д.
-    
+
     Args:
         player: Игрок
-        event_type: "monster_defeated" | "xp_gained" | "duel_win" | "location_enter" | "boss_defeated"
-        event_data: {"target_id": "goblin", "amount": 100, и т.д.}
+        event_type: "monster_defeated" | "xp_gained" | "duel_win" | ...
+        event_data: {"target_id": <id>, "amount": 100, и т.д.}
     """
     category = EVENT_TO_CATEGORY.get(event_type)
     if not category:
         return
-    
+
     target_id = event_data.get("target_id", "*")
-    
-    if event_type == "location_enter":
-        quests = await PlayerQuest.objects.filter(
-            player_uid=player.uid,
-            category="explore_any",
-            status="active"
-        ).all()
-    else:
-        quests = await PlayerQuest.objects.filter(
-            player_uid=player.uid,
-            category=category,
-            status="active"
-        ).all()
-    
-    visited_locations = set()
-    
-    for quest in quests:
-        # Проверяем соответствие цели
-        # Разрешаем: точный матч, *, пустой (любой), или нормализованный тип
-        normalized_target = _normalize_monster_type(target_id)
-        if quest.target_id not in (target_id, "*", "", normalized_target):
-            continue
-        
-        if quest.category == "explore_any" and target_id != "*":
-            if target_id in visited_locations:
-                continue
-            visited_locations.add(target_id)
-        
-        # Проверяем дедлайн
-        if is_expired(quest):
-            await fail_quest(player, quest)
-            continue
 
-        # Проверяем порог для уведомления до увеличения
-        old_progress = quest.progress
-        old_pct = 0
-        if quest.target_count > 1:
-            old_pct = int(old_progress / quest.target_count * 100)
+    quests = await PlayerQuest.objects.filter(
+        player_uid=player.uid,
+        category=category,
+        status="active"
+    ).all()
 
-        # Увеличиваем прогресс
-        if quest.category == "win_battle":
-            quest.progress = max(quest.progress, event_data.get("count", 1))
-        elif quest.category == "earn_xp":
-            quest.progress += max(1, event_data.get("amount", 1))
-        elif (quest.category == "kill_monster"
-                and quest.target_id not in ("", "*")
-                and quest.target_id in (target_id, normalized_target)):
-            # PQ3: убийство целевого вида считается дважды (квест на конкретного монстра)
-            quest.progress += cfg.QUEST_TARGET_PROGRESS_MULT
-        else:
-            quest.progress += 1
-        quest.last_progress_at = int(time.time())
+    await _process_active_quests(player, quests, event_type, target_id, event_data)
 
-        # Проверяем новый порог
-        new_pct = 0
-        thresholds_passed = []
-        if quest.target_count > 1:
-            new_pct = int(quest.progress / quest.target_count * 100)
-            for threshold in QUEST_THRESHOLDS:
-                if old_pct < threshold <= new_pct:
-                    thresholds_passed.append(threshold)
-
-        if quest.progress >= quest.target_count:
-            await complete_quest(player, quest)
-        else:
-            await quest.update()
-
-        # Отправляем уведомления при порогах 25%/50%/75%
-        for threshold in thresholds_passed:
-            await send_quest_progress_notification(player, quest, threshold)
-
-
-# ═══════════════════════════════════════════════════════════════
-# EVENT TRIGGERS (вызывать из game code)
-# ═══════════════════════════════════════════════════════════════
 
 async def on_monster_defeated(player: Player, monster_type: str):
-    """При победе над монстром"""
-    await check_quest_progress(
-        player,
-        "monster_defeated",
-        {"target_id": monster_type}
-    )
+    """При победе над монстром (петы + достижения; квесты — через QuestService/события)."""
     from game.pets import add_pet_xp
     try:
         await add_pet_xp(player, cfg.PET_XP_PER_KILL)
@@ -290,12 +192,9 @@ async def on_monster_defeated(player: Player, monster_type: str):
 
 
 async def on_xp_gained(player: Player, amount: int):
-    """При получении XP"""
-    await check_quest_progress(
-        player,
-        "xp_gained",
-        {"target_id": "xp", "amount": amount}
-    )
+    """При получении XP (достижения; квесты — через QuestService/события)."""
+    # Квесты: уведомляем сервис событием (одиночный источник для xp).
+    await emit_xp_changed(player.uid, amount, "xp")
     from game.achievements import on_xp_gained as _ach
     try:
         await _ach(player)
@@ -327,12 +226,9 @@ async def on_location_enter(player: Player, location_id: str):
 
 
 async def on_boss_defeated(player: Player, boss_id: str, team_size: int = 1):
-    """При победе над боссом"""
-    await check_quest_progress(
-        player,
-        "boss_defeated",
-        {"target_id": boss_id, "team_size": team_size}
-    )
+    """При победе над боссом (петы + достижения; квесты — через QuestService/события)."""
+    # Квесты: уведомляем сервис событием (одиночный источник для боссов).
+    await emit_boss_defeated(player.uid, boss_id, team_size)
     from game.pets import add_pet_xp, maybe_drop_pet
     try:
         await add_pet_xp(player, cfg.PET_XP_PER_BOSS)
@@ -431,6 +327,26 @@ async def _notify_pet_drop(player: Player, pet_id: str):
 # ═══════════════════════════════════════════════════════════════
 # QUEST COMPLETION
 # ═══════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════
+# QUEST COOLDOWN (анти-спам /quest_new)
+# ═══════════════════════════════════════════════════════════
+
+async def is_quest_on_cooldown(player: Player) -> bool:
+    """True, если игрок на кулдауне принятия новых квестов."""
+    return (player.quest_cooldown or 0) > int(time.time())
+
+
+async def apply_quest_cooldown(player: Player, seconds: int = None):
+    """Атомарно установить кулдаун принятия новых квестов (не сбрасывать раньше)."""
+    if seconds is None:
+        seconds = cfg.QUEST_ACCEPT_COOLDOWN
+    now = int(time.time())
+    await database.execute(
+        "UPDATE users SET quest_cooldown = :ts WHERE uid = :uid AND quest_cooldown < :now",
+        {"ts": now + seconds, "now": now, "uid": player.uid},
+    )
+
 
 async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     """Успешное выполнение квеста"""
@@ -559,9 +475,11 @@ async def check_expired_quests():
     """Удаляет истёкшие активные квесты"""
     
     now = int(time.time())
-    
+
+    # 0 (или NULL) = бессрочно — не удаляем.
     expired = await PlayerQuest.objects.filter(
         status="active",
+        expires_at__gt=0,
         expires_at__lt=now
     ).all()
     
@@ -776,15 +694,3 @@ async def get_available_quest_types(player: Player) -> list[str]:
     
     return available_types
 
-
-async def endquest(bot, quest, win: bool = True):
-    """Завершить глобальный квест из старой системы (модель Quest)."""
-    from bot import send_to_players
-    en_status = "✅ Victory!" if win else "❌ Defeat"
-    ru_status = "✅ Победа!" if win else "❌ Провал"
-    text = f"*Global quest completed!* / *Глобальный квест завершён!*\n\n{en_status} / {ru_status}\n\n*{quest.goal}*"
-    try:
-        await send_to_players(bot, text, parse_mode="HTML")
-    except Exception as e:
-        logging.error(f"Global endquest notification error: {e}")
-    await quest.delete()

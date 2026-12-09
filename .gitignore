@@ -1,32 +1,49 @@
-# Environment variables
+# === Секреты и окружение ===
 .env
+.env.*
 config.yaml
+*.pem
+id_rsa*
+
+# === Частные заметки / state AI-агентов ===
 AGENTS.md
 CLAUDE.md
-.kilo
-.unsloth_attachments
-.unsloth-packages
-.ruff_cache
+.kilo/
+.mimocode/
+.unsloth-packages/
+.unsloth_attachments/
+.gitnexus/
+.claude/
 
-# Python
+# === Python ===
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.venv/
+venv/
+# macOS pip-кэш (появился в корне проекта)
+Library/
 
-# SQLite database files
+# === SQLite / данные игры ===
 *.db
 *.sqlite
 *.sqlite3
+data/
 
-# Data directory (if you want to keep db out of repo)
+# === Артефакты проекта ===
 graphify-out/
 src/graphify-out
-.unsloth-packages/
-.unsloth_attachments/
-.ruff_cache/
+*.log
+logs/
 
-# Docker
-data/
-# .env already covered
-.gitnexus
-.claude
+# === OS / редакторы ===
+.DS_Store
+.DS_Store.*
+*.swp
+*.swo
+.idea/
+.vscode/

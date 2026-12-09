@@ -125,9 +125,13 @@ async def process_arena_tick(bot, player: Player, run: ArenaRun) -> None:
     player.gold += gold
     player.tokens = (player.tokens or 0) + cfg.ARENA_TOKEN_PER_WAVE
     try:
-        from game.quests import on_monster_defeated
+        from core.event_bus import emit_monster_defeated
         name_key = monster["name_en"] if (player.lang or "ru") == "en" else monster["name"]
-        await on_monster_defeated(player, name_key)
+        # Квесты: ping для QuestService (без уведомления).
+        await emit_monster_defeated(player.uid, 0, 0, 0, monster.get("id", name_key), quest_ping=True)
+        from game.quests import on_monster_defeated
+        # Петы + достижения (квесты — через QuestService/события).
+        await on_monster_defeated(player, monster.get("id", name_key))
     except Exception as e:
         logger.debug("Quest progress error (arena): %s", e)
 

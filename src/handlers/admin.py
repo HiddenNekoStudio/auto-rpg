@@ -16,7 +16,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 
 import config as cfg
 from bot import ctime, item_string, send_to_players
-from db import Boss, Player, Quest
+from db import Boss, Player
 from loot import get_item
 
 logger = logging.getLogger(__name__)
@@ -93,7 +93,6 @@ def admin_panel_keyboard(lang: str = "ru"):
             InlineKeyboardButton("🗺️ Начать квест" if lang != "en" else "🗺️ Start quest",    callback_data="adm_quest"),
         ],
         [
-            InlineKeyboardButton("❌ Завершить квест" if lang != "en" else "❌ End quest",  callback_data="adm_endquest"),
             InlineKeyboardButton("📊 Статистика" if lang != "en" else "📊 Statistics",       callback_data="adm_stats"),
         ],
         [
@@ -162,19 +161,11 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if action == "adm_stats":
         total    = await Player.objects.count()
         online   = await Player.objects.filter(online=True).count()
-        questing = await Player.objects.filter(onquest=True).count()
-        quest    = await Quest.objects.get_or_none()
-        if quest:
-            q_str = ("Активен: " if lang != "en" else "Active: ") + quest.players
-        else:
-            q_str = "Нет" if lang != "en" else "None"
         text = (
             ("*Статистика сервера*\n" if lang != "en" else "*Server Statistics*\n")
             + "━━━━━━━━━━━━━━━━━━\n"
             + ("Всего игроков: " if lang != "en" else "Total players: ") + str(total) + "\n"
             + ("Онлайн: " if lang != "en" else "Online: ") + str(online) + "\n"
-            + ("На квесте: " if lang != "en" else "On quest: ") + str(questing) + "\n"
-            + ("Квест: " if lang != "en" else "Quest: ") + q_str
         )
         await safe_edit(query, text, parse_mode="Markdown",
             reply_markup=InlineKeyboardMarkup([[
@@ -214,45 +205,6 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await generate_daily_quests(query.get_bot())
         _quest_updated = "Ежедневные квесты обновлены для всех игроков!" if lang != "en" else "Daily quests updated for all players!"
         await safe_edit(query, _quest_updated,
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(_back, callback_data="adm_panel"),
-            ]]))
-
-    elif action == "adm_endquest":
-        quest = await Quest.objects.get_or_none()
-        if not quest:
-            _no_quest = "Нет активного квеста." if lang != "en" else "No active quest."
-            await safe_edit(query, _no_quest,
-                reply_markup=InlineKeyboardMarkup([[
-                    InlineKeyboardButton(_back, callback_data="adm_panel"),
-                ]]))
-            return
-        _end_quest = "Завершить квест " if lang != "en" else "End quest "
-        _win = "Победа" if lang != "en" else "Victory"
-        _fail = "Провал" if lang != "en" else "Fail"
-        await safe_edit(query,
-            _end_quest + "*" + quest.players + "*?",
-            parse_mode="Markdown",
-            reply_markup=InlineKeyboardMarkup([
-                [
-                    InlineKeyboardButton(_win,  callback_data="adm_endquest_win"),
-                    InlineKeyboardButton(_fail,  callback_data="adm_endquest_fail"),
-                ],
-                [InlineKeyboardButton(_back, callback_data="adm_panel")],
-            ]))
-
-    elif action in ("adm_endquest_win", "adm_endquest_fail"):
-        quest = await Quest.objects.get_or_none()
-        if not quest:
-            _already = "Квест уже завершён." if lang != "en" else "Quest already finished."
-            await safe_edit(query, _already)
-            return
-        from game.quests import endquest
-        win = (action == "adm_endquest_win")
-        await endquest(query.get_bot(), quest, win=win)
-        _victory = "Победа" if lang != "en" else "Victory"
-        _result = _victory if win else ("Провал" if lang != "en" else "Fail")
-        await safe_edit(query, ("Квест завершён: " if lang != "en" else "Quest finished: ") + _result,
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(_back, callback_data="adm_panel"),
             ]]))

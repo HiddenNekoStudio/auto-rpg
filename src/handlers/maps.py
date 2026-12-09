@@ -12,7 +12,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import CallbackQueryHandler, CommandHandler
 
 from data.locations import find_location, get_location_emoji, load_locations
-from db import Player, Quest
+from db import Player
 
 # Try multiple paths for server compatibility
 _current_file = Path(__file__).resolve()
@@ -34,7 +34,6 @@ VIEWPORT_SIZES = [5, 10, 20]
 BG_COLOR = (26, 26, 46)
 GRID_COLOR = (74, 74, 106)
 CROSS_COLOR = (42, 42, 74)
-QUEST_COLOR = (255, 215, 0)
 EVENT_COLOR = (255, 100, 100)
 
 
@@ -143,18 +142,6 @@ async def get_viewport_svg(cx: int, cy: int, size: int, player, lang: str) -> tu
                 draw.ellipse([px-3, py-3, px+3, py+3], fill=color, outline=(255,255,255))
         
         try:
-            quests = await Quest.objects.all()
-            for q in quests:
-                for p in nearby:
-                    if p.onquest and p.qid == q.qid:
-                        qx = (p.x - cx) * 10
-                        qy = (p.y - cy) * 10
-                        if 0 <= qx < pixel_size and 0 <= qy < pixel_size:
-                            draw.rectangle([qx-4, qy-4, qx+4, qy+4], outline=QUEST_COLOR, width=2)
-        except Exception:
-            pass
-        
-        try:
             locations = load_locations()
             for loc in locations:
                 lx = loc.get("x", 0)
@@ -203,19 +190,6 @@ async def render_viewport_text(cx: int, cy: int, size: int, player=None, lang: s
 
     if player and not has_player:
         lines.append(f"📍 {t('map_mypos', lang=lang)}: ({player.x}, {player.y})")
-
-    try:
-        active_quest = await Quest.objects.all()
-        if active_quest:
-            q = active_quest[0]
-            quest_players = await Player.objects.filter(onquest=True).all()
-            if quest_players:
-                qp_names = ", ".join([p.name for p in quest_players[:3]])
-                lines.append("")
-                lines.append(f"🗺️ {t('quest_active', lang=lang, goal=q.goal[:30])}")
-                lines.append(f"👥 {qp_names}")
-    except Exception:
-        pass
 
     lines.append("")
     lines.append(t("map_coords", lang=lang, x=bounds[0], y=bounds[2]) + " - " + t("map_coords", lang=lang, x=bounds[1], y=bounds[3]))

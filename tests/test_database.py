@@ -58,11 +58,6 @@ class TestDatabaseModels:
         # Проверяем, что класс существует и имеет нужные атрибуты
         assert hasattr(Player, 'objects')
 
-    def test_quest_model_fields(self):
-        """Поля модели Quest"""
-        from db import Quest
-        assert Quest is not None
-
     def test_player_default_values(self):
         """Дефолтные значения полей"""
         import config as cfg
