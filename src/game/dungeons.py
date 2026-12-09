@@ -51,6 +51,11 @@ async def start_run(player, dungeon_id: str) -> tuple[bool, str]:
     if player.level < dungeon["min_level"]:
         return False, "level"
 
+    # Эксклюзивность: герой на охоте/арене — забег не стартует.
+    from game.activity import ACTIVITY_DUNGEON, claim_activity
+    if not await claim_activity(player, ACTIVITY_DUNGEON):
+        return False, "busy"
+
     now = int(time.time())
     data = {
         "dungeon_id": dungeon_id,
@@ -115,6 +120,14 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
     if now - run.last_tick_at < cfg.DUNGEON_INTERVAL:
         return
 
+    # Эксклюзивность (страховка): активность не совпадает с активным забегом —
+    # состояние не пишем, чтобы не гониться со тиком другой активности.
+    # Забег остаётся active; игрок может /cancel или он завершится сам.
+    from game.activity import ACTIVITY_DUNGEON
+    if player.activity != ACTIVITY_DUNGEON:
+        logger.warning("dungeon tick skipped: uid=%s activity=%r", player.uid, player.activity)
+        return
+
     dungeon = get_dungeon(run.dungeon_id)
     if not dungeon:
         run.status = "abandoned"
@@ -132,7 +145,10 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
     player.hp = max(0, result["hp_left"])
     player.mp = max(0, result["mp_left"])
 
-    if not result["player_won"]:
+    outcome = result.get("outcome") or ("win" if result["player_won"] else "loss")
+    if outcome != "win":
+        # Поражение и ничья (лимит раундов) для подземелья одинаковы: забег
+        # провален, штрафа на уровень/предметы нет.
         run.status = "failed"
         from game.combat import reset_fury
         reset_fury(player.uid, cfg.FURY_RESET_LOSS)
@@ -196,6 +212,8 @@ async def cancel_run(player) -> dict:
     if not run:
         return {}
     data = await _run_data(run)
+    from game.activity import ACTIVITY_DUNGEON, release_activity
+    await release_activity(player, ACTIVITY_DUNGEON)
     run.status = "abandoned"
     await run.update(_columns=["status"])
     return data

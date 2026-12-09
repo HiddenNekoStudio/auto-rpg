@@ -1,6 +1,7 @@
 # === Секреты и окружение ===
 .env
 .env.*
+.watchtower/
 config.yaml
 *.pem
 id_rsa*
