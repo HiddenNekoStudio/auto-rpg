@@ -1,0 +1,64 @@
+{
+  "sets": {
+    "warrior": {
+      "name_ru": "Воинский",
+      "name_en": "Warrior's",
+      "desc_ru": "Набор боевых доспехов прославленных воинов.",
+      "desc_en": "Battle gear of renowned warriors.",
+      "items": ["weapon", "helmet", "chest", "gloves", "boots", "shield"],
+      "bonuses": {
+        "2": {"dps_pct": 10, "hp_pct": 5},
+        "4": {"dps_pct": 15, "def": 20},
+        "6": {"dps_pct": 30, "hp_pct": 15}
+      }
+    },
+    "arcane": {
+      "name_ru": "Мистический",
+      "name_en": "Arcane",
+      "desc_ru": "Пронизанные магией одежды тайных орденов.",
+      "desc_en": "Magic-infused robes of secret orders.",
+      "items": ["weapon", "ring", "amulet", "helmet", "gloves", "boots"],
+      "bonuses": {
+        "2": {"mp": 50, "dps_pct": 8},
+        "4": {"mp": 100, "dps_pct": 18},
+        "6": {"mp": 200, "dps_pct": 35}
+      }
+    },
+    "predator": {
+      "name_ru": "Хищника",
+      "name_en": "Predator's",
+      "desc_ru": "Лёгкое снаряжение охотников и следопытов.",
+      "desc_en": "Light gear of hunters and rangers.",
+      "items": ["weapon", "chest", "gloves", "boots", "ring", "amulet"],
+      "bonuses": {
+        "2": {"dps_pct": 12, "hp_pct": 8},
+        "4": {"dps_pct": 20, "mp": 80},
+        "6": {"dps_pct": 40, "def": 30}
+      }
+    },
+    "guardian": {
+      "name_ru": "Стражника",
+      "name_en": "Guardian's",
+      "desc_ru": "Крепкая броня защитников границ.",
+      "desc_en": "Sturdy armor of border defenders.",
+      "items": ["shield", "helmet", "chest", "gloves", "boots", "amulet"],
+      "bonuses": {
+        "2": {"hp_pct": 10, "def": 15},
+        "4": {"hp_pct": 20, "def": 35},
+        "6": {"hp_pct": 40, "dps_pct": 10}
+      }
+    },
+    "shadow": {
+      "name_ru": "Тени",
+      "name_en": "Shadow's",
+      "desc_ru": "Мрачная экипировка убийц из тени.",
+      "desc_en": "Gloomy gear of shadow assassins.",
+      "items": ["weapon", "chest", "gloves", "boots", "ring", "helmet"],
+      "bonuses": {
+        "2": {"dps_pct": 15, "mp": 40},
+        "4": {"dps_pct": 25, "def": 25},
+        "6": {"dps_pct": 45, "hp_pct": 10}
+      }
+    }
+  }
+}

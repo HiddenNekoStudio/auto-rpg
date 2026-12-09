@@ -1,0 +1,54 @@
+{
+  "titles": {
+    "newbie": {
+      "name_ru": "Новичок", "name_en": "Newbie",
+      "desc_ru": "Начало пути", "desc_en": "Start of the journey",
+      "requirement": {"type": "level", "target": 1}
+    },
+    "adventurer": {
+      "name_ru": "Авантюрист", "name_en": "Adventurer",
+      "desc_ru": "Достигни 10 уровня", "desc_en": "Reach level 10",
+      "requirement": {"type": "level", "target": 10}
+    },
+    "warrior": {
+      "name_ru": "Воин", "name_en": "Warrior",
+      "desc_ru": "Достигни 25 уровня", "desc_en": "Reach level 25",
+      "requirement": {"type": "level", "target": 25}
+    },
+    "master": {
+      "name_ru": "Мастер", "name_en": "Master",
+      "desc_ru": "Достигни 50 уровня", "desc_en": "Reach level 50",
+      "requirement": {"type": "level", "target": 50}
+    },
+    "legend": {
+      "name_ru": "Легенда", "name_en": "Legend",
+      "desc_ru": "Достигни 100 уровня", "desc_en": "Reach level 100",
+      "requirement": {"type": "level", "target": 100}
+    },
+    "monster_hunter": {
+      "name_ru": "Охотник на монстров", "name_en": "Monster Hunter",
+      "desc_ru": "Убей 500 монстров", "desc_en": "Kill 500 monsters",
+      "requirement": {"type": "monsters_killed", "target": 500}
+    },
+    "boss_killer": {
+      "name_ru": "Убийца боссов", "name_en": "Boss Killer",
+      "desc_ru": "Убей 10 боссов", "desc_en": "Kill 10 bosses",
+      "requirement": {"type": "bosses_killed", "target": 10}
+    },
+    "millionaire": {
+      "name_ru": "Миллионер", "name_en": "Millionaire",
+      "desc_ru": "Заработай 1 000 000 золота", "desc_en": "Earn 1,000,000 gold",
+      "requirement": {"type": "gold_earned", "target": 1000000}
+    },
+    "immortal": {
+      "name_ru": "Бессмертный", "name_en": "Immortal",
+      "desc_ru": "Выиграй 100 боёв подряд", "desc_en": "Win 100 fights in a row",
+      "requirement": {"type": "win_streak", "target": 100}
+    },
+    "prestige_1": {
+      "name_ru": "Перерождённый", "name_en": "Reborn",
+      "desc_ru": "Пройди престиж 1 раз", "desc_en": "Prestige once",
+      "requirement": {"type": "prestige_count", "target": 1}
+    }
+  }
+}

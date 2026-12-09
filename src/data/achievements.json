@@ -1,0 +1,228 @@
+{
+  "achievements": {
+    "first_kill": {
+      "name_ru": "Первый кровь", "name_en": "First Blood",
+      "icon": "🔪",
+      "desc_ru": "Убей 1 монстра", "desc_en": "Kill 1 monster",
+      "type": "monsters_killed", "target": 1,
+      "reward_tokens": 1
+    },
+    "kills_5": {
+      "name_ru": "Хладнокровный", "name_en": "Cold-Blooded",
+      "icon": "🧊",
+      "desc_ru": "Убей 5 монстров", "desc_en": "Kill 5 monsters",
+      "type": "monsters_killed", "target": 5,
+      "reward_tokens": 1
+    },
+    "kills_50": {
+      "name_ru": "Охотник", "name_en": "Hunter",
+      "icon": "🏹",
+      "desc_ru": "Убей 50 монстров", "desc_en": "Kill 50 monsters",
+      "type": "monsters_killed", "target": 50,
+      "reward_tokens": 1
+    },
+    "kills_100": {
+      "name_ru": "Истребитель", "name_en": "Slayer",
+      "icon": "⚔️",
+      "desc_ru": "Убей 100 монстров", "desc_en": "Kill 100 monsters",
+      "type": "monsters_killed", "target": 100,
+      "reward_tokens": 1
+    },
+    "kills_500": {
+      "name_ru": "Мясник", "name_en": "Butcher",
+      "icon": "🪓",
+      "desc_ru": "Убей 500 монстров", "desc_en": "Kill 500 monsters",
+      "type": "monsters_killed", "target": 500,
+      "reward_tokens": 1
+    },
+    "kills_1000": {
+      "name_ru": "Машина смерти", "name_en": "Death Machine",
+      "icon": "💀",
+      "desc_ru": "Убей 1000 монстров", "desc_en": "Kill 1000 monsters",
+      "type": "monsters_killed", "target": 1000,
+      "reward_tokens": 1
+    },
+    "kills_5000": {
+      "name_ru": "Безжалостный", "name_en": "Ruthless",
+      "icon": "🔥",
+      "desc_ru": "Убей 5000 монстров", "desc_en": "Kill 5000 monsters",
+      "type": "monsters_killed", "target": 5000,
+      "reward_tokens": 1
+    },
+    "xp_1k": {
+      "name_ru": "Первые шаги", "name_en": "First Steps",
+      "icon": "🐣",
+      "desc_ru": "Набери 1 000 опыта", "desc_en": "Earn 1,000 XP",
+      "type": "xp_total", "target": 1000,
+      "reward_tokens": 1
+    },
+    "xp_10k": {
+      "name_ru": "Трудоголик", "name_en": "Workaholic",
+      "icon": "📈",
+      "desc_ru": "Набери 10 000 опыта", "desc_en": "Earn 10,000 XP",
+      "type": "xp_total", "target": 10000,
+      "reward_tokens": 1
+    },
+    "xp_100k": {
+      "name_ru": "Легенда XP", "name_en": "XP Legend",
+      "icon": "🌟",
+      "desc_ru": "Набери 100 000 опыта", "desc_en": "Earn 100,000 XP",
+      "type": "xp_total", "target": 100000,
+      "reward_tokens": 1
+    },
+    "xp_500k": {
+      "name_ru": "Полумиллионник", "name_en": "Half-Million",
+      "icon": "💠",
+      "desc_ru": "Набери 500 000 опыта", "desc_en": "Earn 500,000 XP",
+      "type": "xp_total", "target": 500000,
+      "reward_tokens": 1
+    },
+    "xp_1m": {
+      "name_ru": "Миллионер опыта", "name_en": "XP Millionaire",
+      "icon": "🌠",
+      "desc_ru": "Набери 1 000 000 опыта", "desc_en": "Earn 1,000,000 XP",
+      "type": "xp_total", "target": 1000000,
+      "reward_tokens": 1
+    },
+    "streak_3": {
+      "name_ru": "Начало серии", "name_en": "Streak Starter",
+      "icon": "🎯",
+      "desc_ru": "Выиграй 3 боя подряд", "desc_en": "Win 3 fights in a row",
+      "type": "win_streak", "target": 3,
+      "reward_tokens": 1
+    },
+    "streak_10": {
+      "name_ru": "Серийный убийца", "name_en": "Serial Killer",
+      "icon": "🔥",
+      "desc_ru": "Выиграй 10 боёв подряд", "desc_en": "Win 10 fights in a row",
+      "type": "win_streak", "target": 10,
+      "reward_tokens": 1
+    },
+    "streak_25": {
+      "name_ru": "Неуловимый", "name_en": "Untouchable",
+      "icon": "🌀",
+      "desc_ru": "Выиграй 25 боёв подряд", "desc_en": "Win 25 fights in a row",
+      "type": "win_streak", "target": 25,
+      "reward_tokens": 1
+    },
+    "streak_50": {
+      "name_ru": "Непобедимый", "name_en": "Unbeatable",
+      "icon": "👑",
+      "desc_ru": "Выиграй 50 боёв подряд", "desc_en": "Win 50 fights in a row",
+      "type": "win_streak", "target": 50,
+      "reward_tokens": 1
+    },
+    "streak_100": {
+      "name_ru": "Бессмертный", "name_en": "Immortal",
+      "icon": "♾️",
+      "desc_ru": "Выиграй 100 боёв подряд", "desc_en": "Win 100 fights in a row",
+      "type": "win_streak", "target": 100,
+      "reward_tokens": 1
+    },
+    "rich_1k": {
+      "name_ru": "Первые деньги", "name_en": "First Money",
+      "icon": "🪙",
+      "desc_ru": "Заработай 1 000 золота", "desc_en": "Earn 1,000 gold",
+      "type": "gold_earned", "target": 1000,
+      "reward_tokens": 1
+    },
+    "rich_10k": {
+      "name_ru": "Состояние", "name_en": "Fortune",
+      "icon": "💰",
+      "desc_ru": "Заработай 10 000 золота", "desc_en": "Earn 10,000 gold",
+      "type": "gold_earned", "target": 10000,
+      "reward_tokens": 1
+    },
+    "rich_100k": {
+      "name_ru": "Богач", "name_en": "Rich",
+      "icon": "💎",
+      "desc_ru": "Заработай 100 000 золота", "desc_en": "Earn 100,000 gold",
+      "type": "gold_earned", "target": 100000,
+      "reward_tokens": 1
+    },
+    "rich_1m": {
+      "name_ru": "Миллионер", "name_en": "Millionaire",
+      "icon": "🏦",
+      "desc_ru": "Заработай 1 000 000 золота", "desc_en": "Earn 1,000,000 gold",
+      "type": "gold_earned", "target": 1000000,
+      "reward_tokens": 1
+    },
+    "boss_1": {
+      "name_ru": "Охотник на боссов", "name_en": "Boss Hunter",
+      "icon": "🐲",
+      "desc_ru": "Убей 1 босса", "desc_en": "Kill 1 boss",
+      "type": "bosses_killed", "target": 1,
+      "reward_tokens": 1
+    },
+    "boss_5": {
+      "name_ru": "Гроза боссов", "name_en": "Boss Bane",
+      "icon": "🐉",
+      "desc_ru": "Убей 5 боссов", "desc_en": "Kill 5 bosses",
+      "type": "bosses_killed", "target": 5,
+      "reward_tokens": 1
+    },
+    "boss_20": {
+      "name_ru": "Король боссов", "name_en": "Boss King",
+      "icon": "🏰",
+      "desc_ru": "Убей 20 боссов", "desc_en": "Kill 20 bosses",
+      "type": "bosses_killed", "target": 20,
+      "reward_tokens": 1
+    },
+    "boss_50": {
+      "name_ru": "Покоритель", "name_en": "Conqueror",
+      "icon": "⚡",
+      "desc_ru": "Убей 50 боссов", "desc_en": "Kill 50 bosses",
+      "type": "bosses_killed", "target": 50,
+      "reward_tokens": 1
+    },
+    "rare_drop": {
+      "name_ru": "Удача", "name_en": "Lucky",
+      "icon": "🍀",
+      "desc_ru": "Получи редкий предмет", "desc_en": "Get a rare item",
+      "type": "rare_drops", "target": 1,
+      "reward_tokens": 1
+    },
+    "rare_drop_5": {
+      "name_ru": "Везунчик", "name_en": "Lucky One",
+      "icon": "✨",
+      "desc_ru": "Получи 5 редких предметов", "desc_en": "Get 5 rare items",
+      "type": "rare_drops", "target": 5,
+      "reward_tokens": 1
+    },
+    "rare_drop_20": {
+      "name_ru": "Баловень судьбы", "name_en": "Fate's Favourite",
+      "icon": "🎁",
+      "desc_ru": "Получи 20 редких предметов", "desc_en": "Get 20 rare items",
+      "type": "rare_drops", "target": 20,
+      "reward_tokens": 1
+    },
+    "duel_win_1": {
+      "name_ru": "Первый шаг", "name_en": "First Step",
+      "icon": "🤝",
+      "desc_ru": "Выиграй 1 дуэль", "desc_en": "Win 1 duel",
+      "type": "duel_wins", "target": 1,
+      "reward_tokens": 1
+    },
+    "duel_win_5": {
+      "name_ru": "Дуэлянт", "name_en": "Duelist",
+      "icon": "🤺",
+      "desc_ru": "Выиграй 5 дуэлей", "desc_en": "Win 5 duels",
+      "type": "duel_wins", "target": 5,
+      "reward_tokens": 1
+    },
+    "duel_win_20": {
+      "name_ru": "Ветеран дуэлей", "name_en": "Duel Veteran",
+      "icon": "🏅",
+      "desc_ru": "Выиграй 20 дуэлей", "desc_en": "Win 20 duels",
+      "type": "duel_wins", "target": 20,
+      "reward_tokens": 1
+    },
+    "duel_win_100": {
+      "name_ru": "Легенда дуэлей", "name_en": "Duel Legend",
+      "icon": "🏆",
+      "desc_ru": "Выиграй 100 дуэлей", "desc_en": "Win 100 duels",
+      "type": "duel_wins", "target": 100,
+      "reward_tokens": 1
+    }
+  }
+}

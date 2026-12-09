@@ -1,0 +1,85 @@
+{
+  "story_quests": [
+    {
+      "story_id": "STORY_01",
+      "title_ru": "Освобождение Чёрной крепости",
+      "title_en": "Liberation of Black Fortress",
+      "description_ru": "Хозяин Чёрной крепости терроризирует северные земли.",
+      "description_en": "The Lord of Black Fortress terrorizes the northern lands.",
+      "prerequisites": {
+        "player_level": 10,
+        "completed_stories": []
+      },
+      "sequence": [
+        {
+          "step": 1,
+          "type": "defeat_boss",
+          "target": "BOSS-01",
+          "description_ru": "Победить стражу",
+          "description_en": "Defeat the guard"
+        },
+        {
+          "step": 2,
+          "type": "collect_item",
+          "target": "key_fragment",
+          "count": 3,
+          "description_ru": "Собрать 3 фрагмента ключа",
+          "description_en": "Collect 3 key fragments"
+        },
+        {
+          "step": 3,
+          "type": "defeat_boss",
+          "target": "BOSS-01_FINAL",
+          "description_ru": "Победить Хозяина",
+          "description_en": "Defeat the Lord"
+        }
+      ],
+      "rewards": {
+        "xp": 5000,
+        "tokens": 50,
+        "equipment": ["weapon_epic"],
+        "title_unlocked": "Освободитель",
+        "alignment": 10
+      },
+      "deadline_days": 14,
+      "repeatable": false
+    },
+    {
+      "story_id": "STORY_02",
+      "title_ru": "Поход на дракона",
+      "title_en": "Dragon Campaign",
+      "description_ru": "Дракон появился в горах.",
+      "description_en": "A dragon has appeared in the mountains.",
+      "prerequisites": {
+        "player_level": 20,
+        "completed_stories": ["STORY_01"]
+      },
+      "sequence": [
+        {
+          "step": 1,
+          "type": "collect_item",
+          "target": "dragon_scale",
+          "count": 5,
+          "description_ru": "Собрать 5 чешуек",
+          "description_en": "Collect 5 scales"
+        },
+        {
+          "step": 2,
+          "type": "defeat_boss",
+          "target": "BOSS-04",
+          "description_ru": "Победить стража",
+          "description_en": "Defeat the guardian"
+        }
+      ],
+      "rewards": {
+        "xp": 8000,
+        "tokens": 80,
+        "equipment": ["weapon_legendary"],
+        "title_unlocked": "Драконоборец",
+        "alignment": 15
+      },
+      "deadline_days": 21,
+      "repeatable": false
+    }
+  ]
+}

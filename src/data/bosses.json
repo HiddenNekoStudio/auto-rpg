@@ -1,0 +1,2479 @@
+{
+  "bosses": [
+    {
+      "boss_id": "BOSS-01",
+      "title": "Хозяин Чёрной крепости",
+      "location_name": "Чёрная крепость",
+      "x": 380,
+      "y": 820,
+      "level": 35,
+      "equipment": {
+        "weapon": {
+          "name": "Клинок тьмы",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "Чёрной крепости",
+          "dps": 150,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Blade of Darkness"
+        },
+        "shield": {
+          "name": "Щит теней",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Shield of Shadows"
+        },
+        "helmet": {
+          "name": "Шлем властелина",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Lord's Helm"
+        },
+        "chest": {
+          "name": "Латы тьмы",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Dark Plate"
+        },
+        "gloves": {
+          "name": "Перчатки стража",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Guardian's Gloves"
+        },
+        "boots": {
+          "name": "Сапоги безмолвия",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Boots of Silence"
+        },
+        "ring": {
+          "name": "Кольцо тьмы",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Darkness"
+        },
+        "amulet": {
+          "name": "Амулет власти",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Power"
+        }
+      },
+      "respawn_cost": 50
+    },
+    {
+      "boss_id": "BOSS-02",
+      "title": "Властитель Белой башни",
+      "location_name": "Белая крепость",
+      "x": 140,
+      "y": 560,
+      "level": 30,
+      "equipment": {
+        "weapon": {
+          "name": "Посох белого мага",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 140,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "White Mage's Staff"
+        },
+        "shield": {
+          "name": "Башенный щит",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Tower Shield"
+        },
+        "helmet": {
+          "name": "Магический обруч",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Magic Circlet"
+        },
+        "chest": {
+          "name": "Роба архимага",
+          "quality": "Эпичный",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Archmage's Robe"
+        },
+        "gloves": {
+          "name": "Перчатки заклинателя",
+          "quality": "Эпичный",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Spellcaster's Gloves"
+        },
+        "boots": {
+          "name": "Сапоги мудрости",
+          "quality": "Эпичный",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Boots of Wisdom"
+        },
+        "ring": {
+          "name": "Кольцо мудреца",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sage's Ring"
+        },
+        "amulet": {
+          "name": "Амулет ясности",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Clarity"
+        }
+      },
+      "respawn_cost": 40
+    },
+    {
+      "boss_id": "BOSS-03",
+      "title": "Повелитель Железного замка",
+      "location_name": "Железный замок",
+      "x": 520,
+      "y": 880,
+      "level": 40,
+      "equipment": {
+        "weapon": {
+          "name": "Молот стали",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 160,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Steel Hammer"
+        },
+        "shield": {
+          "name": "Железный щит",
+          "quality": "Эпичный",
+          "condition": "Прочнейший",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Iron Shield"
+        },
+        "helmet": {
+          "name": "Шлем рыцаря",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Knight's Helm"
+        },
+        "chest": {
+          "name": "Кольчуга гиганта",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Giant's Chainmail"
+        },
+        "gloves": {
+          "name": "Рукавицы кузнеца",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Smith's Gauntlets"
+        },
+        "boots": {
+          "name": "Железные башмаки",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Iron Boots"
+        },
+        "ring": {
+          "name": "Кольцо силы",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Strength"
+        },
+        "amulet": {
+          "name": "Амулет стойкости",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Fortitude"
+        }
+      },
+      "respawn_cost": 60
+    },
+    {
+      "boss_id": "BOSS-04",
+      "title": "Страж Пика Мороза",
+      "location_name": "Пик Мороза",
+      "x": 350,
+      "y": 850,
+      "level": 45,
+      "equipment": {
+        "weapon": {
+          "name": "Лёд и пламень",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 170,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ice and Fire"
+        },
+        "shield": {
+          "name": "Морозный щит",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 85,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Frost Shield"
+        },
+        "helmet": {
+          "name": "Корона снегов",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crown of Snows"
+        },
+        "chest": {
+          "name": "Шуба северян",
+          "quality": "Эпичная",
+          "condition": "Тёплая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Northern Fur Coat"
+        },
+        "gloves": {
+          "name": "Рукояти бури",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Storm Grips"
+        },
+        "boots": {
+          "name": "Снегоступы",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Snowshoes"
+        },
+        "ring": {
+          "name": "Кольцо вьюги",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Blizzard"
+        },
+        "amulet": {
+          "name": "Амулет метели",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Snowstorm"
+        }
+      },
+      "respawn_cost": 65
+    },
+    {
+      "boss_id": "BOSS-05",
+      "title": "Владыка Громовой вершины",
+      "location_name": "Громовая вершина",
+      "x": 480,
+      "y": 920,
+      "level": 50,
+      "equipment": {
+        "weapon": {
+          "name": "Громовержец",
+          "quality": "Легендарный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 200,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Thunderbringer"
+        },
+        "shield": {
+          "name": "Молниеотвод",
+          "quality": "Легендарный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Lightning Rod"
+        },
+        "helmet": {
+          "name": "Диадема молний",
+          "quality": "Легендарная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 75,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Diadem of Lightning"
+        },
+        "chest": {
+          "name": "Грозовая туника",
+          "quality": "Легендарная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 120,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Storm Tunic"
+        },
+        "gloves": {
+          "name": "Перчатки бури",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Storm Gloves"
+        },
+        "boots": {
+          "name": "Сапоги-скороходы",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Speed Boots"
+        },
+        "ring": {
+          "name": "Кольцо бури",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Storm"
+        },
+        "amulet": {
+          "name": "Амулет грозы",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Thunder"
+        }
+      },
+      "respawn_cost": 80
+    },
+    {
+      "boss_id": "BOSS-06",
+      "title": "Хозяин Драконьей горы",
+      "location_name": "Драконья горячка",
+      "x": 550,
+      "y": 750,
+      "level": 55,
+      "equipment": {
+        "weapon": {
+          "name": "Коготь дракона",
+          "quality": "Легендарный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 210,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Dragon's Claw"
+        },
+        "shield": {
+          "name": "Чешуйчатый щит",
+          "quality": "Легендарный",
+          "condition": "Несокрушимый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Scaled Shield"
+        },
+        "helmet": {
+          "name": "Шлем дракона",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Dragon Helm"
+        },
+        "chest": {
+          "name": "Доспех василиска",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 130,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Basilisk Armor"
+        },
+        "gloves": {
+          "name": "Когти",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Claws"
+        },
+        "boots": {
+          "name": "Коготи лапы",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Talons"
+        },
+        "ring": {
+          "name": "Кольцо пламени",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Flame"
+        },
+        "amulet": {
+          "name": "Амулет огня",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Fire"
+        }
+      },
+      "respawn_cost": 90
+    },
+    {
+      "boss_id": "BOSS-07",
+      "title": "Властелин Тёмной чащи",
+      "location_name": "Тёмная чаща",
+      "x": 300,
+      "y": 550,
+      "level": 25,
+      "equipment": {
+        "weapon": {
+          "name": "Теневая дробинка",
+          "quality": "Редкий",
+          "condition": "Острая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Shadow Shot"
+        },
+        "shield": {
+          "name": "Теневой щит",
+          "quality": "Редкий",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Shadow Shield"
+        },
+        "helmet": {
+          "name": "Маска теней",
+          "quality": "Редкая",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Shadow Mask"
+        },
+        "chest": {
+          "name": "Туника мрака",
+          "quality": "Редкая",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Tunic of Gloom"
+        },
+        "gloves": {
+          "name": "Перчатки мрака",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Gloom Gloves"
+        },
+        "boots": {
+          "name": "Сапоги тени",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Shadow Boots"
+        },
+        "ring": {
+          "name": "Кольцо тьмы",
+          "quality": "Редкое",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 30,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Ring of Darkness"
+        },
+        "amulet": {
+          "name": "Амулет сумерек",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 30,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Amulet of Twilight"
+        }
+      },
+      "respawn_cost": 30
+    },
+    {
+      "boss_id": "BOSS-08",
+      "title": "Дух Плачущего леса",
+      "location_name": "Плачущий лес",
+      "x": 400,
+      "y": 450,
+      "level": 30,
+      "equipment": {
+        "weapon": {
+          "name": "Слеза духа",
+          "quality": "Эпичный",
+          "condition": "Острая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 130,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Spirit's Tear"
+        },
+        "shield": {
+          "name": "Туман забытья",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Mist of Oblivion"
+        },
+        "helmet": {
+          "name": "Венок плача",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Wreath of Weeping"
+        },
+        "chest": {
+          "name": "Роба скорби",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Robe of Sorrow"
+        },
+        "gloves": {
+          "name": "Руки скорби",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Hands of Sorrow"
+        },
+        "boots": {
+          "name": "Шёпот листьев",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Whisper of Leaves"
+        },
+        "ring": {
+          "name": "Кольцо тоски",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Longing"
+        },
+        "amulet": {
+          "name": "Амулет слёз",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Tears"
+        }
+      },
+      "respawn_cost": 40
+    },
+    {
+      "boss_id": "BOSS-09",
+      "title": "Страж Цветущего леса",
+      "location_name": "Цветущий лес",
+      "x": 680,
+      "y": 720,
+      "level": 35,
+      "equipment": {
+        "weapon": {
+          "name": "Ветвь цветения",
+          "quality": "Эпичный",
+          "condition": "Острая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 140,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Blossom Branch"
+        },
+        "shield": {
+          "name": "Щит лепестков",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 75,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Petal Shield"
+        },
+        "helmet": {
+          "name": "Венок расцвета",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crown of Bloom"
+        },
+        "chest": {
+          "name": "Куртка весны",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Spring Jacket"
+        },
+        "gloves": {
+          "name": "Перчатки росы",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Dew Gloves"
+        },
+        "boots": {
+          "name": "Обувь травы",
+          "quality": "Эпичн��е",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Grass Shoes"
+        },
+        "ring": {
+          "name": "Кольцо цветения",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Blossom"
+        },
+        "amulet": {
+          "name": "Амулет аромата",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Scent"
+        }
+      },
+      "respawn_cost": 50
+    },
+    {
+      "boss_id": "BOSS-10",
+      "title": "Хозяин Песчаной пустыни",
+      "location_name": "Песчаная пустыня",
+      "x": 600,
+      "y": 180,
+      "level": 40,
+      "equipment": {
+        "weapon": {
+          "name": "Клинок барханов",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 160,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Dune Blade"
+        },
+        "shield": {
+          "name": "Песчаный вихрь",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sand Vortex"
+        },
+        "helmet": {
+          "name": "Платок странника",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Wanderer's Cloak"
+        },
+        "chest": {
+          "name": "Странствующий плащ",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Traveling Mantle"
+        },
+        "gloves": {
+          "name": "Перчатки зноя",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Heat Gloves"
+        },
+        "boots": {
+          "name": "Сапоги путника",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Traveler's Boots"
+        },
+        "ring": {
+          "name": "Кольцо песков",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Sands"
+        },
+        "amulet": {
+          "name": "Амулет оазиса",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Oasis"
+        }
+      },
+      "respawn_cost": 55
+    },
+    {
+      "boss_id": "BOSS-11",
+      "title": "Повелитель Красной пустыни",
+      "location_name": "Красная пустыня",
+      "x": 780,
+      "y": 300,
+      "level": 45,
+      "equipment": {
+        "weapon": {
+          "name": "Клинок зари",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 180,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Blade of Dawn"
+        },
+        "shield": {
+          "name": "Багровый щит",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crimson Shield"
+        },
+        "helmet": {
+          "name": "Венец алого неба",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crown of Scarlet Sky"
+        },
+        "chest": {
+          "name": "Ряса пустыни",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Desert Cassock"
+        },
+        "gloves": {
+          "name": "Руки зноя",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 48,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Hands of Heat"
+        },
+        "boots": {
+          "name": "Сапоги заката",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 48,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sunset Boots"
+        },
+        "ring": {
+          "name": "Кольцо зари",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Dawn"
+        },
+        "amulet": {
+          "name": "Амулет заката",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Sunset"
+        }
+      },
+      "respawn_cost": 65
+    },
+    {
+      "boss_id": "BOSS-12",
+      "title": "Хранитель Древних руин",
+      "location_name": "Руины древних",
+      "x": 320,
+      "y": 740,
+      "level": 35,
+      "equipment": {
+        "weapon": {
+          "name": "Меч предков",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 150,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sword of Ancestors"
+        },
+        "shield": {
+          "name": "Щит древних",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Shield of Ancients"
+        },
+        "helmet": {
+          "name": "Шлем археолога",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Archaeologist's Helm"
+        },
+        "chest": {
+          "name": "Латы истории",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Armor of History"
+        },
+        "gloves": {
+          "name": "Перчатки времени",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Gloves of Time"
+        },
+        "boots": {
+          "name": "Ботинки веков",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Boots of Ages"
+        },
+        "ring": {
+          "name": "Кольцо тысячелетий",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Millennia"
+        },
+        "amulet": {
+          "name": "Амулет веков",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Ages"
+        }
+      },
+      "respawn_cost": 50
+    },
+    {
+      "boss_id": "BOSS-13",
+      "title": "Властитель Крипты",
+      "location_name": "Крипта",
+      "x": 540,
+      "y": 560,
+      "level": 50,
+      "equipment": {
+        "weapon": {
+          "name": "Коса могильщика",
+          "quality": "Легендарный",
+          "condition": "Острая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 200,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Gravedigger's Scythe"
+        },
+        "shield": {
+          "name": "Надгробный камень",
+          "quality": "Легендарный",
+          "condition": "Несокрушимый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Tombstone"
+        },
+        "helmet": {
+          "name": "Венец усопшего",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 75,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Crown of the Deceased"
+        },
+        "chest": {
+          "name": "Саван короля",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 120,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "King's Shroud"
+        },
+        "gloves": {
+          "name": "Перчатки гробовщика",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Undertaker's Gloves"
+        },
+        "boots": {
+          "name": "Сапоги мертвеца",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Dead Man's Boots"
+        },
+        "ring": {
+          "name": "Кольцо вечности",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Eternity"
+        },
+        "amulet": {
+          "name": "Амулет смерти",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Death"
+        }
+      },
+      "respawn_cost": 80
+    },
+    {
+      "boss_id": "BOSS-14",
+      "title": "Мастер Башни мага",
+      "location_name": "Башня мага",
+      "x": 680,
+      "y": 630,
+      "level": 55,
+      "equipment": {
+        "weapon": {
+          "name": "Посох архимага",
+          "quality": "Легендарный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 220,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Archmage's Staff"
+        },
+        "shield": {
+          "name": "Магический купол",
+          "quality": "Легендарный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Magic Dome"
+        },
+        "helmet": {
+          "name": "Диадема мудрости",
+          "quality": "Легендарная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Diadem of Wisdom"
+        },
+        "chest": {
+          "name": "Роба всевидящего",
+          "quality": "Легендарная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 130,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Robe of the All-Seeing"
+        },
+        "gloves": {
+          "name": "Перчатки всесилия",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Gloves of Omnipotence"
+        },
+        "boots": {
+          "name": "Сапоги телепорта",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Teleport Boots"
+        },
+        "ring": {
+          "name": "Кольцо всезнания",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Omniscience"
+        },
+        "amulet": {
+          "name": "Амулет магии",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Magic"
+        }
+      },
+      "respawn_cost": 90
+    },
+    {
+      "boss_id": "BOSS-15",
+      "title": "Ведьма Зелёного болота",
+      "location_name": "Болото Зелёной ведьмы",
+      "x": 440,
+      "y": 510,
+      "level": 25,
+      "equipment": {
+        "weapon": {
+          "name": "Посох ведьмы",
+          "quality": "Редкий",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 85,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Witch's Staff"
+        },
+        "shield": {
+          "name": "Туман",
+          "quality": "Редкий",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Fog"
+        },
+        "helmet": {
+          "name": "Обруч змей",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Circlet of Serpents"
+        },
+        "chest": {
+          "name": "Платье ведьмы",
+          "quality": "Редкое",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Witch's Dress"
+        },
+        "gloves": {
+          "name": "Перчатки яда",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Poison Gloves"
+        },
+        "boots": {
+          "name": "Сапоги лягушки",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Frog Boots"
+        },
+        "ring": {
+          "name": "Кольцо зельевара",
+          "quality": "Редкое",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 30,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Potion Master's Ring"
+        },
+        "amulet": {
+          "name": "Амулет трав",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 30,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Amulet of Herbs"
+        }
+      },
+      "respawn_cost": 30
+    },
+    {
+      "boss_id": "BOSS-16",
+      "title": "Хозяин Мутного болота",
+      "location_name": "Мутное болото",
+      "x": 580,
+      "y": 440,
+      "level": 30,
+      "equipment": {
+        "weapon": {
+          "name": "Щупальце тли",
+          "quality": "Эпичный",
+          "condition": "Острое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 130,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Aphid Tentacle"
+        },
+        "shield": {
+          "name": "Болото",
+          "quality": "Эпичный",
+          "condition": "Прочное",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Swamp"
+        },
+        "helmet": {
+          "name": "Маска трясины",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Bog Mask"
+        },
+        "chest": {
+          "name": "Туника тины",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Mire Tunic"
+        },
+        "gloves": {
+          "name": "Руки ила",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Silt Hands"
+        },
+        "boots": {
+          "name": "Ботвы",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 35,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Stalks"
+        },
+        "ring": {
+          "name": "Кольцо тины",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Mire"
+        },
+        "amulet": {
+          "name": "Амулет трясины",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Bog"
+        }
+      },
+      "respawn_cost": 40
+    },
+    {
+      "boss_id": "BOSS-17",
+      "title": "Король Светограда",
+      "location_name": "Светоград",
+      "x": 200,
+      "y": 660,
+      "level": 30,
+      "equipment": {
+        "weapon": {
+          "name": "Коронация",
+          "quality": "Эпичный",
+          "condition": "Острая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 140,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Coronation"
+        },
+        "shield": {
+          "name": "Щит короны",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 75,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crown Shield"
+        },
+        "helmet": {
+          "name": "Корона",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Crown"
+        },
+        "chest": {
+          "name": "Королевская мантия",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 95,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Royal Mantle"
+        },
+        "gloves": {
+          "name": "Перчатки двора",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Court Gloves"
+        },
+        "boots": {
+          "name": "Туфли придворного",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Courtier's Shoes"
+        },
+        "ring": {
+          "name": "Кольцо власти",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Authority"
+        },
+        "amulet": {
+          "name": "Амулет света",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Light"
+        }
+      },
+      "respawn_cost": 40
+    },
+    {
+      "boss_id": "BOSS-18",
+      "title": "Тень Тенеграда",
+      "location_name": "Тенеград",
+      "x": 850,
+      "y": 200,
+      "level": 40,
+      "equipment": {
+        "weapon": {
+          "name": "Кинжал тени",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 160,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Shadow Dagger"
+        },
+        "shield": {
+          "name": "Теневая завеса",
+          "quality": "Эпичный",
+          "condition": "Прочная",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Shadow Veil"
+        },
+        "helmet": {
+          "name": "Маска шпиона",
+          "quality": "Эпичная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Spy's Mask"
+        },
+        "chest": {
+          "name": "Плащ разведчика",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Scout's Cloak"
+        },
+        "gloves": {
+          "name": "Перчатки убийцы",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Assassin's Gloves"
+        },
+        "boots": {
+          "name": "Сапоги шёпота",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Whisper Boots"
+        },
+        "ring": {
+          "name": "Кольцо шёпота",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Whisper"
+        },
+        "amulet": {
+          "name": "Амулет тьмы",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Darkness"
+        }
+      },
+      "respawn_cost": 55
+    },
+    {
+      "boss_id": "BOSS-19",
+      "title": "Лорд Снежногорска",
+      "location_name": "Снежногорск",
+      "x": 150,
+      "y": 850,
+      "level": 35,
+      "equipment": {
+        "weapon": {
+          "name": "Ледяной скипетр",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 150,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Icy Scepter"
+        },
+        "shield": {
+          "name": "Снежный щит",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Snow Shield"
+        },
+        "helmet": {
+          "name": "Шлем северянина",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Nordic Helm"
+        },
+        "chest": {
+          "name": "Шуба мехов",
+          "quality": "Эпичная",
+          "condition": "Тёплая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Fur Coat"
+        },
+        "gloves": {
+          "name": "Рукавицы охотника",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Hunter's Mitts"
+        },
+        "boots": {
+          "name": "Унты",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Fur Boots"
+        },
+        "ring": {
+          "name": "Кольцо мороза",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Frost"
+        },
+        "amulet": {
+          "name": "Амулет снега",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Snow"
+        }
+      },
+      "respawn_cost": 50
+    },
+    {
+      "boss_id": "BOSS-20",
+      "title": "Владыка Пескограда",
+      "location_name": "Пескоград",
+      "x": 900,
+      "y": 850,
+      "level": 45,
+      "equipment": {
+        "weapon": {
+          "name": "Аравийский клинок",
+          "quality": "Эпичный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 180,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Arabian Blade"
+        },
+        "shield": {
+          "name": "Песочный щит",
+          "quality": "Эпичный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sand Shield"
+        },
+        "helmet": {
+          "name": "Тurban господина",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Lord's Turban"
+        },
+        "chest": {
+          "name": "Одеяние султана",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Sultan's Robe"
+        },
+        "gloves": {
+          "name": "Перчатки торговца",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 48,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Merchant's Gloves"
+        },
+        "boots": {
+          "name": "Сандалии пустыни",
+          "quality": "Эпичные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 48,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Desert Sandals"
+        },
+        "ring": {
+          "name": "Кольцо песков",
+          "quality": "Эпичное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Ring of Sands"
+        },
+        "amulet": {
+          "name": "Амулет оазиса",
+          "quality": "Эпичный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Epic",
+          "flair": null,
+          "name_en": "Amulet of Oasis"
+        }
+      },
+      "respawn_cost": 65
+    },
+    {
+      "boss_id": "BOSS-21",
+      "title": "Хранитель Изумрудной жилы",
+      "location_name": "Изумрудная жила",
+      "x": 620,
+      "y": 920,
+      "level": 50,
+      "equipment": {
+        "weapon": {
+          "name": "Алмазный бур",
+          "quality": "Легендарный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 200,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Diamond Drill"
+        },
+        "shield": {
+          "name": "Щит самоцветов",
+          "quality": "Легендарный",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 100,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Gem Shield"
+        },
+        "helmet": {
+          "name": "Шахтёрский шлем",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 75,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Miner's Helm"
+        },
+        "chest": {
+          "name": "Латы рударя",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 120,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ore Armor"
+        },
+        "gloves": {
+          "name": "Руки старателя",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Prospector's Hands"
+        },
+        "boots": {
+          "name": "Сапоги шахтёра",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Miner's Boots"
+        },
+        "ring": {
+          "name": "Кольцо самоцвета",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Gemstone"
+        },
+        "amulet": {
+          "name": "Амулет изумруда",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Emerald"
+        }
+      },
+      "respawn_cost": 80
+    },
+    {
+      "boss_id": "BOSS-22",
+      "title": "Господин Мифриловой шахты",
+      "location_name": "Мифриловая шахта",
+      "x": 520,
+      "y": 820,
+      "level": 55,
+      "equipment": {
+        "weapon": {
+          "name": "Мифриловый меч",
+          "quality": "Легендарный",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 220,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Sword"
+        },
+        "shield": {
+          "name": "Мифриловый щит",
+          "quality": "Легендарный",
+          "condition": "Несокрушимый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 110,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Shield"
+        },
+        "helmet": {
+          "name": "Мифриловый шлем",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Helm"
+        },
+        "chest": {
+          "name": "Мифриловая кираса",
+          "quality": "Легендарная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 130,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Cuirass"
+        },
+        "gloves": {
+          "name": "Мифриловые перчатки",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Gloves"
+        },
+        "boots": {
+          "name": "Мифриловые сапоги",
+          "quality": "Легендарные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Mithril Boots"
+        },
+        "ring": {
+          "name": "Кольцо мифрила",
+          "quality": "Легендарное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Ring of Mithril"
+        },
+        "amulet": {
+          "name": "Амулет неуязвимости",
+          "quality": "Легендарный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 65,
+          "rank": "Legendary",
+          "flair": null,
+          "name_en": "Amulet of Invulnerability"
+        }
+      },
+      "respawn_cost": 90
+    },
+    {
+      "boss_id": "BOSS-23",
+      "title": "Властелин Алмазной пещеры",
+      "location_name": "Алмазная пещера",
+      "x": 450,
+      "y": 550,
+      "level": 60,
+      "equipment": {
+        "weapon": {
+          "name": "Алмазная сабля",
+          "quality": "Уникальный",
+          "condition": "Острейшая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 250,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Diamond Saber"
+        },
+        "shield": {
+          "name": "Алмазный щит",
+          "quality": "Уникальный",
+          "condition": "Несокрушимый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 120,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Diamond Shield"
+        },
+        "helmet": {
+          "name": "Диадема алмазов",
+          "quality": "Уникальная",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 90,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Diadem of Diamonds"
+        },
+        "chest": {
+          "name": "Доспех бриллианта",
+          "quality": "Уникальный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 150,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Diamond Armor"
+        },
+        "gloves": {
+          "name": "Перчатки сверкания",
+          "quality": "Уникальные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Sparkle Gloves"
+        },
+        "boots": {
+          "name": "Сапоги искрящиеся",
+          "quality": "Уникальные",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 60,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Sparkling Boots"
+        },
+        "ring": {
+          "name": "Кольцо бриллианта",
+          "quality": "Уникальное",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Diamond Ring"
+        },
+        "amulet": {
+          "name": "Амулет безупречности",
+          "quality": "Уникальный",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Unique",
+          "flair": null,
+          "name_en": "Amulet of Perfection"
+        }
+      },
+      "respawn_cost": 100
+    },
+    {
+      "boss_id": "BOSS-24",
+      "title": "Хозяин Солнечного озера",
+      "location_name": "Солнечное озеро",
+      "x": 230,
+      "y": 640,
+      "level": 20,
+      "equipment": {
+        "weapon": {
+          "name": "Солнечный луч",
+          "quality": "Редкий",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 70,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Sunbeam"
+        },
+        "shield": {
+          "name": "Отражение",
+          "quality": "Редкий",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 40,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Reflection"
+        },
+        "helmet": {
+          "name": "Венок лотоса",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 30,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Lotus Wreath"
+        },
+        "chest": {
+          "name": "Туника зари",
+          "quality": "Редкая",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 50,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Dawn Tunic"
+        },
+        "gloves": {
+          "name": "Перчатки рассвета",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 20,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Dawn Gloves"
+        },
+        "boots": {
+          "name": "Босые ноги",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 20,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Bare Feet"
+        },
+        "ring": {
+          "name": "Кольцо солнца",
+          "quality": "Редкое",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Ring of Sun"
+        },
+        "amulet": {
+          "name": "Амулет утра",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 25,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Amulet of Morning"
+        }
+      },
+      "respawn_cost": 30
+    },
+    {
+      "boss_id": "BOSS-25",
+      "title": "Повелитель Лунного озера",
+      "location_name": "Лунное озеро",
+      "x": 380,
+      "y": 690,
+      "level": 25,
+      "equipment": {
+        "weapon": {
+          "name": "Лунный луч",
+          "quality": "Редкий",
+          "condition": "Острый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 80,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Moonbeam"
+        },
+        "shield": {
+          "name": "Лунное сияние",
+          "quality": "Редкий",
+          "condition": "Прочный",
+          "prefix": "",
+          "suffix": "",
+          "dps": 45,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Moonlight"
+        },
+        "helmet": {
+          "name": "Лунная диадема",
+          "quality": "Редкая",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 32,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Moon Diadem"
+        },
+        "chest": {
+          "name": "Роба ночи",
+          "quality": "Редкая",
+          "condition": "Новая",
+          "prefix": "",
+          "suffix": "",
+          "dps": 55,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Robe of Night"
+        },
+        "gloves": {
+          "name": "Перчатки сумерек",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 22,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Twilight Gloves"
+        },
+        "boots": {
+          "name": "Сапоги луны",
+          "quality": "Редкие",
+          "condition": "Новые",
+          "prefix": "",
+          "suffix": "",
+          "dps": 22,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Moon Boots"
+        },
+        "ring": {
+          "name": "Кольцо ночи",
+          "quality": "Редкое",
+          "condition": "Новое",
+          "prefix": "",
+          "suffix": "",
+          "dps": 28,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Ring of Night"
+        },
+        "amulet": {
+          "name": "Амулет луны",
+          "quality": "Редкий",
+          "condition": "Новый",
+          "prefix": "",
+          "suffix": "",
+          "dps": 28,
+          "rank": "Rare",
+          "flair": null,
+          "name_en": "Amulet of Moon"
+        }
+      },
+      "respawn_cost": 30
+    }
+  ]
+}
