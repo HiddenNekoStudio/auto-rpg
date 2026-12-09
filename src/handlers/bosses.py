@@ -33,7 +33,18 @@ async def callback_boss_fight(update: Update, context: ContextTypes.DEFAULT_TYPE
         return
     
     lang = player.lang or "ru"
-    
+
+    # Герой в активной боевой активности (охота/подземелье/арена) —
+    # бой с боссом не запускаем: гонится со тиком активности.
+    if getattr(player, "activity", "") not in (None, ""):
+        msg = ("⏳ Ты уже в бою! Сначала заверши текущую активность.") \
+            if lang != "en" else ("⏳ You are already in combat! Finish your current activity first.")
+        try:
+            await query.message.edit_text(msg)
+        except Exception:
+            pass
+        return
+
     from game.bosses import BOSS_RADIUS_CHOICE, _boss_distance
     dist = _boss_distance(player.x, player.y, boss.x, boss.y)
     if dist > BOSS_RADIUS_CHOICE:

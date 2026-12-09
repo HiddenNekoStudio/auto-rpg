@@ -628,35 +628,21 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
         player.defense = int(player.defense * (1 + cls_bonus["defense_pct"] / 100))
     await player.update(_columns=["hp", "max_hp", "mp", "max_mp", "defense"])
 
-    # Инициализация HP/MP босса
-    if not boss.hp or boss.hp <= 0:
-        boss.hp = 500 + boss.level * 25
-        boss.max_hp = boss.hp
-    if not boss.max_hp or boss.max_hp <= 0:
-        boss.max_hp = 500 + boss.level * 25
-    if not boss.mp or boss.mp <= 0:
-        boss.mp = 100 + boss.level * 15
-        boss.max_mp = boss.mp
-    if not boss.max_mp or boss.max_mp <= 0:
-        boss.max_mp = 100 + boss.level * 15
+    # Босс ВСЕГДА стартует со 100% HP/MP: частичный HP между встречами —
+    # фарм «наполовину убить → уйти → вернуться».
+    boss.hp = 500 + boss.level * 25
+    boss.max_hp = boss.hp
+    boss.mp = 100 + boss.level * 15
+    boss.max_mp = boss.mp
     if not boss.defense or boss.defense <= 0:
         boss.defense = 10 + boss.level * 2
     await boss.update(_columns=["hp", "max_hp", "mp", "max_mp", "defense"])
 
-    player_dps = get_total_dps_from_equipment({
-        "weapon": player.weapon,
-        "shield": player.shield,
-        "helmet": player.helmet,
-        "chest": player.chest,
-        "gloves": player.gloves,
-        "boots": player.boots,
-        "ring": player.ring,
-        "amulet": player.amulet,
-    })
-    if cls_bonus.get("dps_pct"):
-        player_dps = int(player_dps * (1 + cls_bonus["dps_pct"] / 100))
-    from game.pets import pet_dps_mult
-    player_dps = int(player_dps * pet_dps_mult(player.uid))
+    # Единый источник DPS (как в охоте): экипировка × раса × питомец ×
+    # сеты/геммы/статы × класс. Раньше здесь считался только экип — цифры
+    # «DPS» в бою с боссом не совпадали со скринами охоты.
+    from game.hunting import get_total_player_dps
+    player_dps = get_total_player_dps(player)
 
     now_difficulty = get_boss_difficulty(boss)
     if now_difficulty == "medium":
@@ -712,6 +698,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
     # Раунды боя
     rounds = []
     round_num = 0
+    stalemate = False
     player_hp = player.hp
     boss_hp = boss.hp
     player_mp = player.mp
@@ -864,10 +851,17 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
 
         rounds.append(round_result)
 
-        if round_num >= 30:
+        if round_num >= cfg.BOSS_MAX_ROUNDS:
+            # Лимит раундов при живых обоих — ничья, а не поражение.
+            stalemate = True
             break
 
-    player_won = boss_hp <= 0
+    if stalemate:
+        outcome = "stalemate"
+    elif boss_hp <= 0:
+        outcome = "win"
+    else:
+        outcome = "loss"
 
     # Обновляем HP в базе
     player.hp = player_hp
@@ -882,7 +876,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
     except Exception:
         state_ctx = {}
 
-    if player_won:
+    if outcome == "win":
         player.wins += 1
         diff_mult = DIFFICULTY_MULTIPLIERS.get(now_difficulty, DIFFICULTY_MULTIPLIERS["medium"])
         base_val = int((player.nextxp - player.currentxp) / 2 * diff_mult["xp_bonus"])
@@ -1017,6 +1011,47 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
             msg += f"\n💰 Gold: +{total_gold}"
             msg += f"\n\n🎖️ XP-bonus: -{ctime(val, 'en')} to level {player.level + 1}!"
             msg += passive_info_line
+    elif outcome == "stalemate":
+        # Ничья: оба живы после лимита раундов. Штрафа нет — босс остаётся
+        # живым (при следующей встрече стартует с полным HP), кулдаун задан.
+        state_ctx = set_boss_cooldown(state_ctx, boss.boss_id, now)
+        player.state_context = json_module.dumps(state_ctx)
+        await player.update(_columns=["hp", "mp", "state_context"])
+        boss.hp = boss_hp
+        boss.mp = boss_mp
+        await boss.update(_columns=["hp", "mp", "legendary_counter"])
+
+        rounds_str = _format_battle_rounds(rounds, player, boss, player_hp, boss_hp, lang)
+        if lang != "en":
+            msg = "\n".join([
+                "👑 <b>НИЧЬЯ! БОСС НЕ ПОБЕЖДЁН!</b>",
+                "",
+                f"<b>{boss.title}</b> выстоял {len(rounds)} раундов.",
+                f"📍 {boss.location_name}",
+                "",
+                f"📊 HP: {player_hp}/{player.max_hp} | 👹 {boss_hp}/{boss.max_hp}",
+                f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
+                "",
+                f"━━━ Раунды ({len(rounds)}) ━━━",
+                rounds_str,
+                "",
+                "🔄 Штрафа нет — попробуй ещё раз (босс будет с полным HP).",
+            ])
+        else:
+            msg = "\n".join([
+                "👑 <b>DRAW! BOSS NOT DEFEATED!</b>",
+                "",
+                f"<b>{boss.title}</b> survived {len(rounds)} rounds.",
+                f"📍 {boss.location_name}",
+                "",
+                f"📊 HP: {player_hp}/{player.max_hp} | 👹 {boss_hp}/{boss.max_hp}",
+                f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
+                "",
+                f"━━━ Rounds ({len(rounds)}) ━━━",
+                rounds_str,
+                "",
+                "🔄 No penalty — try again (the boss will be at full HP).",
+            ])
     else:
         player.loss += 1
         boss.wins = getattr(boss, 'wins', 0) + 1
@@ -1129,7 +1164,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
         await player.update(_columns=["state_context"])
     
     await send_to_players(bot, msg, player_uids=[player.uid])
-    return player_won
+    return outcome
 
 
 async def award_boss_loot(player: Player, boss: Boss, lang: str = "ru") -> str:
