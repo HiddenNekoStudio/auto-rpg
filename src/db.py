@@ -254,6 +254,13 @@ class Player(ormar.Model):
     # Система охоты (0 = не на охоте)
     hunting_expires_at: int = ormar.Integer(default=0)
     hunting_data: str = ormar.Text(default="{}")
+
+    # Эксклюзивная боевая активность: "" / "hunt" / "dungeon" / "arena"
+    # (см. game/activity.py). Пустая строка — свободен.
+    activity: str = ormar.String(max_length=20, default="")
+    # Оптимистичная версия строки: защита от гонки снапшотов при записи
+    # боевого состояния (hp/mp/state_context) из разных циклов.
+    version: int = ormar.Integer(default=0)
     
     hp: int = ormar.Integer(default=100)
     max_hp: int = ormar.Integer(default=100)
@@ -646,6 +653,7 @@ class DungeonRun(ormar.Model):
     data: str = ormar.Text(default="{}")
     started_at: int = ormar.Integer(default=0)
     last_tick_at: int = ormar.Integer(default=0)
+    version: int = ormar.Integer(default=0)  # оптимистичная версия (read-modify-write data)
 
 
 class ArenaRun(ormar.Model):
@@ -660,6 +668,7 @@ class ArenaRun(ormar.Model):
     data: str = ormar.Text(default="{}")
     started_at: int = ormar.Integer(default=0)
     last_tick_at: int = ormar.Integer(default=0)
+    version: int = ormar.Integer(default=0)  # оптимистичная версия (read-modify-write data)
 
 
 class PlayerPassive(ormar.Model):

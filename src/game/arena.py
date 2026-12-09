@@ -31,6 +31,11 @@ async def start_run(player) -> tuple[bool, str]:
     if player.level < cfg.ARENA_MIN_LEVEL:
         return False, "level"
 
+    # Эксклюзивность: герой на охоте/в подземелье — забег не стартует.
+    from game.activity import ACTIVITY_ARENA, claim_activity
+    if not await claim_activity(player, ACTIVITY_ARENA):
+        return False, "busy"
+
     now = int(time.time())
     data = {"kills": 0, "total_xp": 0, "total_gold": 0, "tokens": 0}
     best = await ArenaRun.objects.filter(
@@ -91,6 +96,14 @@ async def process_arena_tick(bot, player: Player, run: ArenaRun) -> None:
     if now - run.last_tick_at < cfg.ARENA_INTERVAL:
         return
 
+    # Эксклюзивность (страховка): активность не совпадает с активным забегом —
+    # состояние не пишем, чтобы не гониться со тиком другой активности.
+    # Забег остаётся active; игрок может /cancel или он завершится сам.
+    from game.activity import ACTIVITY_ARENA
+    if player.activity != ACTIVITY_ARENA:
+        logger.warning("arena tick skipped: uid=%s activity=%r", player.uid, player.activity)
+        return
+
     data = await _run_data(run)
     player.sync_max_hp_mp()
     if player.hp <= 0:
@@ -102,7 +115,10 @@ async def process_arena_tick(bot, player: Player, run: ArenaRun) -> None:
     player.hp = max(0, result["hp_left"])
     player.mp = max(0, result["mp_left"])
 
-    if not result["player_won"]:
+    outcome = result.get("outcome") or ("win" if result["player_won"] else "loss")
+    if outcome != "win":
+        # Поражение и ничья (лимит раундов) одинаковы: забег окончен,
+        # рекорд — лучшая пройденная волна. Штрафа на уровень/предметы нет.
         run.status = "failed"
         run.best_wave = max(run.best_wave, wave - 1)
         data["tokens"] = data.get("tokens", 0)
@@ -154,6 +170,8 @@ async def cancel_run(player) -> dict:
     run = await get_active_run_async(player.uid)
     if not run:
         return {}
+    from game.activity import ACTIVITY_ARENA, release_activity
+    await release_activity(player, ACTIVITY_ARENA)
     data = await _run_data(run)
     run.status = "abandoned"
     run.best_wave = max(run.best_wave, run.wave - 1)
