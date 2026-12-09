@@ -114,20 +114,22 @@ async def _process_active_quests(
 
         # Атомарное увеличение (не больше target_count).
         await database.execute(
-            "UPDATE player_quests SET progress = LEAST(progress + :d, :tc), "
+            "UPDATE player_quests SET progress = CASE "
+            "WHEN progress + :d < :tc THEN progress + :d ELSE :tc END, "
             "last_progress_at = :ts WHERE quest_key = :k AND status = 'active' AND progress < :tc",
             {"d": delta, "tc": quest.target_count, "ts": now, "k": quest.quest_key},
         )
 
         # Атомарное клейм-завершение: ровно один конкурент выигрывает.
-        claimed = False
-        conn = await database.connection()
-        result = await conn.execute(
+        # RETURNING позволяет надёжно определить число обновлённых строк для
+        # всех поддерживаемых async-драйверов, не обращаясь к rowcount.
+        row = await database.fetch_one(
             "UPDATE player_quests SET status = 'completed', completed_at = :ts "
-            "WHERE quest_key = :k AND status = 'active' AND progress >= :tc",
+            "WHERE quest_key = :k AND status = 'active' AND progress >= :tc "
+            "RETURNING quest_key",
             {"ts": now, "k": quest.quest_key, "tc": quest.target_count},
         )
-        claimed = bool(getattr(result, "rowcount", 0))
+        claimed = row is not None
 
         # Обновляем локальную копию.
         quest.last_progress_at = now
