@@ -71,6 +71,7 @@ services:
       - https_proxy=http://127.0.0.1:8080
       - TELEGRAM_PROXY=${TELEGRAM_PROXY:-}
       - TELEGRAM_TIMEOUT=${TELEGRAM_TIMEOUT:-15}          # HTTP timeout to Telegram API, seconds
+      - TELEGRAM_POLL_TIMEOUT=${TELEGRAM_POLL_TIMEOUT:-20} # Long-poll duration; request timeout is set higher
       - TELEGRAM_BOOTSTRAP_RETRIES=${TELEGRAM_BOOTSTRAP_RETRIES:-3}
       - DBTYPE=postgresql+asyncpg
       - DBUSER=autorpg
@@ -83,6 +84,11 @@ services:
       - USE_REDIS=${USE_REDIS:-false}
       - "REDIS_URL=${REDIS_URL:-redis://localhost:6379/0}"
       - HEALTH_PORT=${HEALTH_PORT:-8081}
+      # Optional bearer token for the internal monitor API. When set, the
+      # monitor receives the same token below and forwards it upstream.
+      - API_TOKEN=${API_TOKEN:-}
+      # Use PTB's timedelta retry API before the legacy numeric form is removed.
+      - PTB_TIMEDELTA=1
 
     healthcheck:
       test: ["CMD", "python3", "/healthcheck.py"]
@@ -104,14 +110,18 @@ services:
     networks:
       - autorpg_net
     ports:
-      - "8082:8082"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # The dashboard exposes player data and Docker status; publish it only
+      # locally and access it remotely through an SSH tunnel or reverse proxy.
+      - "127.0.0.1:8082:8082"
     depends_on:
       vpn:
         condition: service_healthy
+      docker_api_proxy:
+        condition: service_started
     environment:
       - API_URL=http://vpn:8081
+      - API_TOKEN=${API_TOKEN:-}
+      - DOCKER_API_URL=http://docker_api_proxy:2375
       - PORT=8082
       - COMPOSE_PROJECT_NAME=tg_autorpg
     security_opt:
@@ -123,6 +133,22 @@ services:
         max-file: "3"
     mem_limit: 256m
     cpus: 0.3
+
+  docker_api_proxy:
+    build: ./monitor
+    command: ["python3", "docker_proxy.py"]
+    restart: unless-stopped
+    networks:
+      - autorpg_net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - "no-new-privileges:true"
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 64m
+    cpus: 0.1
 
   vpn_monitor:
     build: ./vpn_monitor

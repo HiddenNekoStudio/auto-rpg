@@ -65,12 +65,19 @@ async def start_run(player, dungeon_id: str) -> tuple[bool, str]:
         "monsters": {},
         "tokens": 0,
     }
-    await DungeonRun.objects.create(
-        player_uid=player.uid, dungeon_id=dungeon_id,
-        floor=1, max_floor=dungeon["rooms"], status="active",
-        data=json.dumps(data, ensure_ascii=False),
-        started_at=now, last_tick_at=now,
-    )
+    try:
+        await DungeonRun.objects.create(
+            player_uid=player.uid, dungeon_id=dungeon_id,
+            floor=1, max_floor=dungeon["rooms"], status="active",
+            data=json.dumps(data, ensure_ascii=False),
+            started_at=now, last_tick_at=now,
+        )
+    except Exception:
+        from game.activity import release_activity
+
+        await release_activity(player, ACTIVITY_DUNGEON)
+        logger.exception("dungeon run creation failed uid=%s dungeon=%s", player.uid, dungeon_id)
+        return False, "error"
     return True, dungeon["name_ru" if player.lang != "en" else "name_en"]
 
 

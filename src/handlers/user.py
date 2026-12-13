@@ -8,7 +8,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
-from bot import ctime, format_short, item_string
+from bot import ctime, format_short, item_string, send_to_players
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
 from data.locations import format_location
@@ -22,6 +22,7 @@ from plugins.vip_shop import (
     has_active_speed_boost,
     has_active_xp_boost,
 )
+from services.progress_service import ProgressService
 from ui.format import esc
 
 SLOT_EMOJI = {
@@ -172,7 +173,6 @@ def _class_display(player) -> str:
 # ── /start ────────────────────────────────────
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    from loops import levelup
     user = update.effective_user
     now = int(time.time())
     sanitized_name = sanitize_name(user.full_name or user.username or "Adventurer")
@@ -224,11 +224,13 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             player.totalxp += idle_xp_gained
 
             while player.currentxp >= player.nextxp:
+                # Единый сервис повышения уровня (награда + акты/статы/заклинания).
+                # Старый код вручную инкрементировал уровень и тут же звал
+                # levelup(), который делал это ещё раз — двойное +1 исправлено.
                 level_changed = True
-                player.level += 1
-                player.currentxp -= player.nextxp
-                player.nextxp = cfg.xp_for_level(player.level)
-                await levelup(context.application.bot, player)
+                text = await ProgressService().levelup(player)
+                await send_to_players(context.application.bot, text,
+                                       player_uids=[player.uid])
 
         if player.last_idle_at > 0:
             player.last_idle_at = 0

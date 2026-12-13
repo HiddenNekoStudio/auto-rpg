@@ -305,10 +305,10 @@ class TestSafeEditRetry:
     @pytest.mark.asyncio
     async def test_retry_on_retry_after(self):
         """Должен ждать при RetryAfter"""
-        # RetryAfter содержит retry_after - время ожидания в секундах
+        # PTB's opt-in API returns the retry duration as timedelta.
         from telegram.error import RetryAfter
         err = RetryAfter(retry_after=1)
-        assert err.retry_after == 1
+        assert err.retry_after.total_seconds() == 1
 
 
 # --- Тесты игровых циклов ---
@@ -325,9 +325,17 @@ class TestMainLoopCounters:
         assert cfg.TOKEN_TIME > 0
 
     def test_token_counter_reset(self):
-        """Счётчик токенов должен сбрасываться"""
-        from loops import _token_counter
-        assert _token_counter == 0  # Initial value
+        """Счётчик токенов сбрасывается при достижении TOKEN_TIME (TickScheduler)"""
+        import config as cfg
+        from services.tick_scheduler import TickScheduler
+        s = TickScheduler()
+        s.reset()  # изоляция от других тестов
+        steps = cfg.TOKEN_TIME // cfg.INTERVAL
+        fired = False
+        for _ in range(steps):
+            fired = s.tick("token", cfg.TOKEN_TIME)
+        assert fired  # последний тик пересёк порог
+        assert s.get("token") == 0  # сброс после срабатывания
 
     def test_global_event_interval(self):
         """Интервал глобального события"""

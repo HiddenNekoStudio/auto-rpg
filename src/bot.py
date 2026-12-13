@@ -8,7 +8,6 @@ bot.py - Telegram AutoRPG
 """
 
 import logging
-import sys
 from pathlib import Path
 
 from telegram import Bot
@@ -62,6 +61,7 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
 
     from telegram.error import NetworkError, RetryAfter, TimedOut
 
+    from core.telegram_utils import retry_after_seconds
     from db import Player
     if force:
         if player_uids is None:
@@ -82,7 +82,7 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
                 await bot.send_message(chat_id=uid, text=text, parse_mode=parse_mode, reply_markup=reply_markup)
                 return
             except RetryAfter as e:
-                await asyncio.sleep(e.retry_after + 1)
+                await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
             except (NetworkError, TimedOut):
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))
@@ -131,14 +131,24 @@ async def post_init(app: Application) -> None:
     """Вызывается после старта бота — подключаем БД, задаём команды и запускаем циклы."""
     global _bot_instance
     from db import database
+    from game.activity import reconcile_stale_activities
     from game.bosses import init_bosses
     from game.states import StateManager
     from health import set_db_connected
     
     _bot_instance = app.bot
+
+    # This confirms the exact bot account without printing the secret token.
+    me = await app.bot.get_me()
+    logger.info("Telegram bot authorized as @%s (id=%s)", me.username or "<no username>", me.id)
     
     await database.connect()
     set_db_connected(True)
+
+    try:
+        await reconcile_stale_activities()
+    except Exception as e:
+        logger.warning(f"Activity cleanup failed (non-fatal): {e}")
     
     try:
         await init_bosses()
@@ -228,17 +238,9 @@ async def post_shutdown(app: Application) -> None:
 
 
 def main():
-    # Улучшенное логирование с разделением по компонентам
-    logging.basicConfig(
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        level=logging.INFO,
-        stream=sys.stdout,
-    )
-    
-    # Логи по компонентам
-    logging.getLogger("handlers").setLevel(logging.INFO)
-    logging.getLogger("game").setLevel(logging.DEBUG)
-    logging.getLogger("loops").setLevel(logging.DEBUG)
+    # Логирование настраивается централизованно (core.logging_config, первичный вызов в config.py).
+    from core.logging_config import configure_logging
+    configure_logging()
 
     config_path = Path(__file__).parent / "config.py"
     if not config_path.exists():
@@ -257,18 +259,25 @@ def main():
     builder = ApplicationBuilder().token(cfg.TELEGRAM_TOKEN)
 
     proxy_url = cfg.TELEGRAM_PROXY
+    from telegram.request import HTTPXRequest
+
+    # PTB keeps getUpdates on a separate request instance.  Configure it for
+    # both direct and proxied deployments: its read timeout must exceed the
+    # long-poll duration, and a proxy must be applied to both request paths.
+    request = HTTPXRequest(
+        proxy=proxy_url,
+        connect_timeout=cfg.TELEGRAM_TIMEOUT,
+        read_timeout=cfg.TELEGRAM_TIMEOUT,
+        write_timeout=cfg.TELEGRAM_TIMEOUT,
+    )
+    get_updates_request = HTTPXRequest(
+        proxy=proxy_url,
+        connect_timeout=cfg.TELEGRAM_TIMEOUT,
+        read_timeout=max(cfg.TELEGRAM_TIMEOUT, cfg.TELEGRAM_POLL_TIMEOUT + 5),
+        write_timeout=cfg.TELEGRAM_TIMEOUT,
+    )
+    builder = builder.request(request).get_updates_request(get_updates_request)
     if proxy_url:
-        from telegram.request import HTTPXRequest
-        # Таймауты передаём в HTTPXRequest, а не на builder: после
-        # builder.request(...) вызов connect/read/write timeout запрещён.
-        builder = builder.request(
-            HTTPXRequest(
-                proxy=proxy_url,
-                connect_timeout=cfg.TELEGRAM_TIMEOUT,
-                read_timeout=cfg.TELEGRAM_TIMEOUT,
-                write_timeout=cfg.TELEGRAM_TIMEOUT,
-            )
-        )
         logging.info("Используется прокси: %s", proxy_url.split("@")[-1] if "@" in proxy_url else "установлен")
 
     app = (
@@ -368,14 +377,19 @@ def main():
     
     from plugins.passive_skills import register_passive_handlers
     register_passive_handlers(app)
-    
+
+
     from game.skills.passives import init_passives
     init_passives()
     
     logging.info("Запуск %s v%s", cfg.GAME_NAME, cfg.VERSION)
     # run_polling управляет своим event loop — НЕ оборачиваем в asyncio.run()
     # bootstrap_retries: повторить загрузку при сетевых ошибках (PTB 22.x по умолчанию 0 = краш)
-    app.run_polling(drop_pending_updates=True, bootstrap_retries=cfg.TELEGRAM_BOOTSTRAP_RETRIES)
+    app.run_polling(
+        drop_pending_updates=True,
+        bootstrap_retries=cfg.TELEGRAM_BOOTSTRAP_RETRIES,
+        timeout=cfg.TELEGRAM_POLL_TIMEOUT,
+    )
 
 
 if __name__ == "__main__":

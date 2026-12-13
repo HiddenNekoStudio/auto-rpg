@@ -6,15 +6,16 @@ import asyncio
 import json
 import logging
 import os
-import socket
 import time
+from urllib.error import URLError
+from urllib.request import urlopen
 
-from aiohttp import ClientConnectorError, ClientSession, web
+from aiohttp import ClientConnectorError, ClientSession, ClientTimeout, web
 
 API_URL = os.getenv("API_URL", "http://localhost:8081")
 COMPOSE_PROJECT = os.getenv("COMPOSE_PROJECT_NAME", "tg_autorpg")
 _API_TOKEN = os.getenv("API_TOKEN")
-DOCKER_SOCK = "/var/run/docker.sock"
+DOCKER_API_URL = os.getenv("DOCKER_API_URL", "http://docker_api_proxy:2375").rstrip("/")
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("monitor")
 
@@ -25,7 +26,7 @@ async def _fetch_json(url):
     for attempt in range(1, 4):
         try:
             async with ClientSession() as session:
-                async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                async with session.get(url, headers=headers, timeout=ClientTimeout(total=5)) as resp:
                     body = await resp.json(content_type=None)
                     return resp.status, body
         except (TimeoutError, ClientConnectorError, OSError) as exc:
@@ -67,103 +68,19 @@ async def proxy_arena_top(request):
     return web.json_response(data, status=status)
 
 
-def _http_get_unix(request_bytes: bytes) -> dict:
-    """Send raw HTTP request over Unix socket, return parsed JSON body.
-
-    Handles Content-Length, Transfer-Encoding: chunked, and close-delimited
-    (no length header, body ends at EOF) responses.
-    """
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    sock.settimeout(3.0)
-    sock.connect(DOCKER_SOCK)
+def _docker_get(path: str):
+    """Fetch JSON from the restricted Docker read-only proxy."""
     try:
-        sock.sendall(request_bytes)
-
-        buf = bytearray()
-        header_end = -1
-        length = None
-        chunked = False
-
-        while True:
-            chunk = sock.recv(8192)
-            if not chunk:
-                break
-            buf.extend(chunk)
-
-            if header_end == -1 and b"\r\n\r\n" in buf:
-                header_end = buf.index(b"\r\n\r\n") + 4
-                header_block = buf[:header_end].decode("utf-8", errors="replace")
-                headers_lower = header_block.lower()
-
-                if "content-length:" in headers_lower:
-                    for line in header_block.split("\r\n"):
-                        if line.lower().startswith("content-length:"):
-                            length = int(line.split(":", 1)[1].strip())
-                            break
-                elif "transfer-encoding: chunked" in headers_lower:
-                    chunked = True
-
-            if header_end == -1:
-                continue
-
-            body = buf[header_end:]
-
-            if length is not None:
-                if len(body) >= length:
-                    body = bytes(body[:length])
-                    return json.loads(body.decode("utf-8", errors="replace"))
-            elif chunked:
-                decoded = bytearray()
-                pos = 0
-                complete = True
-                while pos < len(body):
-                    crlf = body.find(b"\r\n", pos)
-                    if crlf == -1:
-                        complete = False
-                        break
-                    size_str = body[pos:crlf].decode("ascii", errors="replace").strip()
-                    try:
-                        size = int(size_str, 16)
-                    except ValueError:
-                        complete = False
-                        break
-                    if size == 0:
-                        return json.loads(bytes(decoded).decode("utf-8", errors="replace"))
-                    chunk_end = crlf + 2 + size + 2
-                    if len(body) < chunk_end:
-                        complete = False
-                        break
-                    decoded.extend(body[crlf + 2:crlf + 2 + size])
-                    pos = chunk_end
-                if complete:
-                    return json.loads(bytes(decoded).decode("utf-8", errors="replace"))
-            else:
-                if not chunk:
-                    return json.loads(body.decode("utf-8", errors="replace"))
-
-        if header_end == -1:
-            return json.loads(buf.decode("utf-8", errors="replace") or "null")
-        return json.loads(buf[header_end:].decode("utf-8", errors="replace") or "null")
-    finally:
-        try:
-            sock.close()
-        except Exception:
-            pass
+        with urlopen(f"{DOCKER_API_URL}{path}", timeout=3) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (OSError, URLError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"docker proxy request failed: {exc}") from exc
 
 
 def _query_docker_containers():
-    """Query Docker Engine API via Unix socket. Returns list of compose project containers."""
-    if not os.path.exists(DOCKER_SOCK):
-        return [{"error": "docker socket missing"}]
-
+    """Query the restricted Docker proxy for compose project containers."""
     try:
-        list_req = (
-            b"GET /containers/json?all=1 HTTP/1.1\r\n"
-            b"Host: localhost\r\n"
-            b"Connection: close\r\n"
-            b"\r\n"
-        )
-        containers_raw = _http_get_unix(list_req)
+        containers_raw = _docker_get("/containers/json?all=1")
     except Exception as e:
         return [{"error": f"docker query failed: {e}"}]
 
@@ -188,11 +105,7 @@ def _query_docker_containers():
         try:
             cid = c.get("Id", "")
             if cid:
-                inspect_req = (
-                    f"GET /containers/{cid}/json HTTP/1.1\r\n"
-                    f"Host: localhost\r\nConnection: close\r\n\r\n"
-                ).encode()
-                insp = _http_get_unix(inspect_req)
+                insp = _docker_get(f"/containers/{cid}/json")
                 health = (insp.get("State") or {}).get("Health") or {}
                 health_status = health.get("Status")
         except Exception:
@@ -259,5 +172,4 @@ def main():
 
 
 if __name__ == "__main__":
-    import aiohttp
     main()

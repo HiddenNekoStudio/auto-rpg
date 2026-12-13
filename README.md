@@ -71,7 +71,7 @@ docker compose logs -f autorpg
 | `vpn` | Hysteria VPN client for Telegram API access in restricted networks |
 | `postgres` | PostgreSQL 16 database |
 | `autorpg` | The main bot application |
-| `monitor` | Web dashboard on port `8082` |
+| `monitor` | Web dashboard on local port `127.0.0.1:8082` (use an SSH tunnel or reverse proxy for remote access) |
 | `vpn_monitor` | Monitors VPN health, auto-restarts on failure |
 | `watchtower` | Pulls a new `autorpg` image and restarts the bot after publication |
 
@@ -142,10 +142,16 @@ All configuration is via environment variables (`.env` file).
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TELEGRAM_PROXY` | — | SOCKS5 proxy URL (`socks5://host:port`) |
+| `TELEGRAM_POLL_TIMEOUT` | `20` | Telegram long-poll duration in seconds |
 | `USE_REDIS` | `false` | Enable Redis for PlayerState caching and fast idle XP |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection URL |
 | `HEALTH_PORT` | `8081` | Health check HTTP port |
 | `API_TOKEN` | — | Bearer token for API authentication |
+
+When using the monitor, set a long random `API_TOKEN`: Compose supplies it to
+both the bot and the monitor proxy. The dashboard is intentionally bound to
+`127.0.0.1:8082`; expose it remotely only through an authenticated reverse
+proxy or an SSH tunnel.
 
 ---
 

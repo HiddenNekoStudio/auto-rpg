@@ -65,6 +65,22 @@ async def test_start_run(mock_run, mock_claim):
 
 
 @pytest.mark.asyncio
+@patch("game.activity.release_activity", new_callable=AsyncMock)
+@patch("game.activity.claim_activity", new_callable=AsyncMock, return_value=True)
+@patch("game.arena.ArenaRun")
+async def test_start_run_releases_activity_when_creation_fails(mock_run, _claim, mock_release):
+    mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
+    mock_run.objects.filter.return_value.order_by.return_value.limit.return_value.get_or_none = AsyncMock(return_value=None)
+    mock_run.objects.create = AsyncMock(side_effect=RuntimeError("database failure"))
+
+    from game.arena import start_run
+
+    ok, reason = await start_run(_fake_player(level=20))
+    assert (ok, reason) == (False, "error")
+    mock_release.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 @patch("game.arena.ArenaRun")
 async def test_start_run_low_level(mock_run):
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)

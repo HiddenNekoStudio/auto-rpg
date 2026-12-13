@@ -2,6 +2,7 @@
 Alembic environment configuration.
 Migrations use pure SQL (op.execute), no autogenerate.
 """
+import logging
 import sys
 from pathlib import Path
 
@@ -16,8 +17,6 @@ import config as cfg
 
 config = context.config
 
-import logging
-
 logger = logging.getLogger(__name__)
 
 target_metadata = MetaData()
@@ -25,6 +24,11 @@ logger.debug("Alembic: using empty target_metadata (pure SQL migrations)")
 
 
 def _db_url():
+    # Alembic uses a synchronous engine. SQLite has no credentials, host, or
+    # port, so constructing a network-style URL makes local development fail
+    # before the first migration can run.
+    if cfg.DBTYPE.startswith("sqlite"):
+        return f"sqlite:///{cfg.DB_PATH}"
     dbtype = cfg.DBTYPE.replace("+aiosqlite", "").replace("+aiomysql", "").replace("+asyncpg", "")
     return f"{dbtype}://{cfg.DBUSER}:{cfg.DBPASS}@{cfg.DBHOST}:{cfg.DBPORT}/{cfg.DBNAME}"
 

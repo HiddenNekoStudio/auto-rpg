@@ -10,7 +10,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohttp.test_utils import make_mocked_request
 
-from api_handler import handle_api_root, handle_arena_top, handle_clan_bosses, handle_raid_boss, handle_stats
+from api_handler import (
+    ALLOWED_TABLES,
+    handle_api_root,
+    handle_arena_top,
+    handle_clan_bosses,
+    handle_raid_boss,
+    handle_stats,
+)
 
 
 async def _result(handler, **kwargs):
@@ -75,6 +82,25 @@ async def test_stats_includes_new_systems(mock_db, mock_player, mock_boss, mock_
     assert data["active_arenas"] == 4
     assert data["active_clan_bosses"] == 1
     assert data["active_raid_boss"] is None
+
+
+@pytest.mark.asyncio
+async def test_stats_works_with_sqlite_aggregation():
+    """The documented local SQLite setup must also serve monitor statistics."""
+    from db import Player
+
+    player = Player(uid=880001, name="SQLite monitor")
+    await player.save()
+
+    data = await _result(handle_stats)
+
+    assert data["total_players"] >= 1
+    assert data["total_xp"] >= 0
+    assert data["total_rows"] >= 1
+
+
+def test_stats_table_whitelist_excludes_removed_legacy_quests_table():
+    assert "quests" not in ALLOWED_TABLES
 
 
 @pytest.mark.asyncio

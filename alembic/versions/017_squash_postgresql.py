@@ -18,6 +18,12 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # PostgreSQL's JSONB cast is not valid SQLite syntax.  Keep the native
+    # cast for the production database, while allowing the documented local
+    # SQLite setup to build the same logical schema.
+    is_postgresql = op.get_bind().dialect.name == "postgresql"
+    json_object_default = sa.text("'{}'::jsonb" if is_postgresql else "'{}'")
+    json_array_default = sa.text("'[]'::jsonb" if is_postgresql else "'[]'")
     # ── quests ────────────────────────────────
     op.create_table('quests',
         sa.Column('qid', sa.Integer(), nullable=False),
@@ -73,7 +79,7 @@ def upgrade() -> None:
         sa.Column('x', sa.Integer(), nullable=False),
         sa.Column('y', sa.Integer(), nullable=False),
         sa.Column('level', sa.Integer(), nullable=False),
-        sa.Column('equipment', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
+        sa.Column('equipment', sa.JSON(none_as_null=True), server_default=json_object_default),
         sa.Column('defeated', sa.Boolean(), server_default=sa.text('false')),
         sa.Column('defeated_at', sa.Integer(), server_default=sa.text('0')),
         sa.Column('defeated_by', sa.BigInteger(), server_default=sa.text('0')),
@@ -87,7 +93,7 @@ def upgrade() -> None:
         sa.Column('mp', sa.Integer(), server_default=sa.text('100')),
         sa.Column('max_mp', sa.Integer(), server_default=sa.text('100')),
         sa.Column('defense', sa.Integer(), server_default=sa.text('10')),
-        sa.Column('skills', sa.JSON(none_as_null=True), server_default=sa.text("'[]'::jsonb")),
+        sa.Column('skills', sa.JSON(none_as_null=True), server_default=json_array_default),
         sa.PrimaryKeyConstraint('id'),
     )
 
@@ -141,14 +147,14 @@ def upgrade() -> None:
         sa.Column('fight_streak', sa.Integer(), server_default=sa.text('0')),
         sa.Column('monster_kills', sa.Integer(), server_default=sa.text('0')),
         sa.Column('monster_deaths', sa.Integer(), server_default=sa.text('0')),
-        sa.Column('weapon', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('shield', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('helmet', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('chest', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('gloves', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('boots', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('ring', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
-        sa.Column('amulet', sa.JSON(none_as_null=True), server_default=sa.text("'{}'::jsonb")),
+        sa.Column('weapon', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('shield', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('helmet', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('chest', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('gloves', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('boots', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('ring', sa.JSON(none_as_null=True), server_default=json_object_default),
+        sa.Column('amulet', sa.JSON(none_as_null=True), server_default=json_object_default),
         sa.PrimaryKeyConstraint('uid'),
     )
     op.create_index('idx_users_online', 'users', ['online'])

@@ -42,11 +42,18 @@ async def start_run(player) -> tuple[bool, str]:
         player_uid=player.uid, status__in=["failed", "abandoned"]
     ).order_by("-best_wave").limit(1).get_or_none()
     best_wave = best.best_wave if best else 0
-    await ArenaRun.objects.create(
-        player_uid=player.uid, wave=1, best_wave=best_wave,
-        status="active", data=json.dumps(data, ensure_ascii=False),
-        started_at=now, last_tick_at=now,
-    )
+    try:
+        await ArenaRun.objects.create(
+            player_uid=player.uid, wave=1, best_wave=best_wave,
+            status="active", data=json.dumps(data, ensure_ascii=False),
+            started_at=now, last_tick_at=now,
+        )
+    except Exception:
+        from game.activity import release_activity
+
+        await release_activity(player, ACTIVITY_ARENA)
+        logger.exception("arena run creation failed uid=%s", player.uid)
+        return False, "error"
     return True, str(cfg.ARENA_MIN_LEVEL)
 
 

@@ -158,7 +158,7 @@ class MonsterFactory:
 
 class Monster(IMonster):
     """Реализация монстра из конфига"""
-    __slots__ = ('_dps', '_id', '_is_party', '_level', '_name_en', '_name_ru', '_rank', '_variant', '_xp')
+    __slots__ = ('_dps', '_id', '_is_leader', '_is_party', '_level', '_name_en', '_name_ru', '_rank', '_variant', '_xp')
     
     def __init__(self, monster_id: str, player_level: int, 
                  name_ru: str, name_en: str,

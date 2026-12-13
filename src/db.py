@@ -11,7 +11,6 @@ import logging
 from datetime import datetime
 from urllib.parse import quote_plus
 
-import databases
 import ormar
 import sqlalchemy
 
@@ -36,11 +35,8 @@ else:
     DBSTRING = f"{cfg.DBTYPE}://{quote_plus(cfg.DBUSER)}:{quote_plus(cfg.DBPASS)}@{cfg.DBHOST}:{cfg.DBPORT}/{cfg.DBNAME}"
 
 # SQLite — файловая БД с единственным писателем: пул-опции неприменимы.
-# databases пробрасывает неизвестные kwargs прямо в sqlite3.connect() ->
-# TypeError: Connection() got an unexpected keyword argument 'min_size'.
 if _IS_SQLITE:
     engine_args = {}
-    _database_args = {}
 else:
     engine_args = {
         "pool_size": POOL_SIZE,
@@ -49,13 +45,50 @@ else:
         "pool_recycle": POOL_RECYCLE,
         "pool_pre_ping": True,
     }
-    _database_args = {
-        "min_size": POOL_SIZE // 2,
-        "max_size": POOL_SIZE,
-    }
 
 metadata = sqlalchemy.MetaData()
-database = databases.Database(DBSTRING, **_database_args)
+
+
+class DatabaseConnection(ormar.DatabaseConnection):
+    """Ormar connection with the legacy raw-SQL helpers used by the game.
+
+    Ormar 0.22 moved from ``databases`` to native SQLAlchemy and kept its
+    query executor API, but no longer exposes ``execute``/``fetch_*`` on the
+    connection itself. Keeping this small adapter avoids a fragile rewrite of
+    every game transaction while allowing Ormar models to use the native
+    connection correctly.
+    """
+
+    @staticmethod
+    def _query(query, values=None):
+        statement = sqlalchemy.text(query) if isinstance(query, str) else query
+        return statement.params(**values) if values else statement
+
+    async def execute(self, query, values=None):
+        async with self.get_query_executor() as executor:
+            return await executor.execute(self._query(query, values))
+
+    async def execute_many(self, query, values):
+        async with self.get_query_executor(transactional=True) as executor:
+            return await executor.execute_many(query, values)
+
+    async def fetch_one(self, query, values=None):
+        async with self.get_query_executor() as executor:
+            return await executor.fetch_one(self._query(query, values))
+
+    async def fetch_all(self, query, values=None):
+        async with self.get_query_executor() as executor:
+            return await executor.fetch_all(self._query(query, values))
+
+    async def fetch_val(self, query, values=None, column=0):
+        async with self.get_query_executor() as executor:
+            return await executor.fetch_val(self._query(query, values), column)
+
+
+# Ormar delegates these options to SQLAlchemy's ``create_async_engine``.
+# ``min_size``/``max_size`` were options of the retired ``databases`` package
+# and cause startup failure with the native asyncpg engine.
+database = DatabaseConnection(DBSTRING, **engine_args)
 # engine — синхронный, для alembic/metadata.create_all и тестов схемы.
 engine = sqlalchemy.create_engine(
     DBSTRING.replace("+aiosqlite", "").replace("+aiomysql", "").replace("+asyncpg", ""),

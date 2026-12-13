@@ -5,6 +5,7 @@
 from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy.ext.asyncio import create_async_engine
 
 
 class TestDatabaseConnection:
@@ -20,6 +21,19 @@ class TestDatabaseConnection:
         """Engine должен быть создан"""
         import db
         assert db.engine is not None
+
+    def test_postgresql_async_engine_accepts_pool_options(self):
+        """The native Ormar connection must use SQLAlchemy, not databases options."""
+        pytest.importorskip("asyncpg")
+        engine = create_async_engine(
+            "postgresql+asyncpg://user:pass@localhost:5432/autorpg",
+            pool_size=20,
+            max_overflow=10,
+            pool_timeout=30,
+            pool_recycle=3600,
+            pool_pre_ping=True,
+        )
+        assert engine is not None
 
     def test_dbstring_format_sqlite(self):
         """Формат строки подключения для SQLite"""

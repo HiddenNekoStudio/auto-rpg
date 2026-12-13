@@ -4,6 +4,8 @@
 отказ при занятии и корректный отпуск. DB подменяется ин-мемори стором,
 который реализует ту же условную семантику SQL, что в production.
 """
+from unittest.mock import AsyncMock
+
 import pytest
 
 from game import activity as act_mod
@@ -84,6 +86,20 @@ async def test_release_only_own_activity(monkeypatch):
     # Отпускаем чужую (dungeon) — наша активность не должна пострадать
     await act_mod.release_activity(p, act_mod.ACTIVITY_DUNGEON)
     assert await act_mod.get_activity_kind(7003) == act_mod.ACTIVITY_HUNT
+
+
+@pytest.mark.asyncio
+async def test_reconcile_stale_activities_checks_every_activity_kind(monkeypatch):
+    database = AsyncMock()
+    monkeypatch.setattr(act_mod, "database", database)
+
+    await act_mod.reconcile_stale_activities()
+
+    queries = [call.args[0] for call in database.execute.await_args_list]
+    assert len(queries) == 3
+    assert any("arena_runs" in query for query in queries)
+    assert any("dungeon_runs" in query for query in queries)
+    assert any("hunting_expires_at" in query for query in queries)
 
 
 @pytest.mark.asyncio

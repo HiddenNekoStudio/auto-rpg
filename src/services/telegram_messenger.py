@@ -9,6 +9,7 @@ import logging
 from telegram import Bot
 from telegram.error import NetworkError, RetryAfter, TimedOut
 
+from core.telegram_utils import retry_after_seconds
 from db import Player
 
 from .messenger import MessageService
@@ -40,7 +41,7 @@ class TelegramMessageService(MessageService):
                 )
                 return True
             except RetryAfter as e:
-                await asyncio.sleep(e.retry_after + 1)
+                await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
             except (NetworkError, TimedOut):
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))

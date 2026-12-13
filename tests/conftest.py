@@ -16,6 +16,7 @@ _TMP_DB = os.path.join(tempfile.mkdtemp(prefix="autorpg-test-"), "test.db")
 os.environ["DBTYPE"] = "sqlite+aiosqlite"
 os.environ["DB_PATH"] = _TMP_DB
 os.environ.setdefault("USE_REDIS", "false")
+os.environ.setdefault("PTB_TIMEDELTA", "1")
 
 import db as _db  # noqa: E402
 

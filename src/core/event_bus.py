@@ -77,7 +77,9 @@ class EventBus:
 
     async def publish(self, event: GameEvent) -> None:
         """Публиковать событие всем подписчикам."""
-        handlers = self._subscribers.get(event.event_type, [])
+        # Snapshot subscriptions: a handler can subscribe or unsubscribe while
+        # an event is being awaited without changing this delivery batch.
+        handlers = list(self._subscribers.get(event.event_type, []))
         if not handlers:
             return
 
@@ -92,16 +94,37 @@ class EventBus:
                 logger.error(f"Failed to schedule handler {handler.__name__}: {e}")
 
         if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for handler, result in zip(handlers, results, strict=True):
+                if isinstance(result, Exception):
+                    logger.exception(
+                        "Event handler %s failed for %s",
+                        getattr(handler, "__name__", repr(handler)),
+                        event.event_type.value,
+                        exc_info=result,
+                    )
 
     def publish_sync(self, event: GameEvent) -> None:
         """Синхронная публикация (для использования вне async контекста)."""
-        handlers = self._subscribers.get(event.event_type, [])
+        handlers = list(self._subscribers.get(event.event_type, []))
         for handler in handlers:
             try:
-                task = asyncio.create_task(handler(event))  # noqa: RUF006 — ссылака живёт до конца цикла
+                task = asyncio.create_task(handler(event))
+                task.add_done_callback(self._log_background_error)
             except Exception as e:
                 logger.error(f"Failed to schedule handler {handler.__name__}: {e}")
+
+    @staticmethod
+    def _log_background_error(task: asyncio.Task) -> None:
+        """Surface exceptions from fire-and-forget event handlers."""
+        if task.cancelled():
+            return
+        try:
+            error = task.exception()
+        except asyncio.CancelledError:
+            return
+        if error is not None:
+            logger.exception("Background event handler failed", exc_info=error)
 
 
 # Глобальный экземпляр
@@ -145,7 +168,14 @@ async def emit_item_gained(player_uid: int, item: dict, slot: str, replaced: boo
     ))
 
 
-async def emit_monster_defeated(player_uid: int, xp_gained: int, gold_gained: int, monster_level: int, monster_id: str = "", quest_ping: bool = False):
+async def emit_monster_defeated(
+    player_uid: int,
+    xp_gained: int,
+    gold_gained: int,
+    monster_level: int,
+    monster_id: str = "",
+    quest_ping: bool = False,
+):
     """Emit monster defeated.
 
     Args:

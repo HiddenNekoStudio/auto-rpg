@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 JSON_FIELDS = ["weapon", "shield", "helmet", "chest", "gloves", "boots", "ring", "amulet"]
 
 TABLES_LIST = {
-    "users", "quests", "player_quests", "bosses",
+    "users", "player_quests", "bosses",
     "clans", "clan_members", "clan_applications", "clan_invites",
     "player_passives", "player_active_skills", "star_purchases",
 }
@@ -50,20 +50,20 @@ async def handle_stats(request):
         now_ts = int(time.time())
         agg = await database.fetch_one("""
             SELECT
-                COALESCE(SUM(totalxp), 0)::bigint as total_xp,
-                COALESCE(SUM(gold), 0)::bigint as total_gold,
-                COALESCE(SUM(tokens), 0)::bigint as total_tokens,
-                COALESCE(SUM(totalquests), 0)::bigint as total_quests,
-                COALESCE(SUM(monster_kills), 0)::bigint as total_monster_kills,
-                COALESCE(SUM(monster_deaths), 0)::bigint as total_deaths,
-                COALESCE(SUM(total_online_seconds), 0)::bigint as total_online_all,
-                COALESCE(SUM(total_idle_seconds), 0)::bigint as total_idle_all,
-                COALESCE(SUM(total_offline_seconds), 0)::bigint as total_offline_all,
-                COALESCE(SUM(CASE WHEN idle_since > 0 THEN :now_ts - idle_since ELSE 0 END), 0)::bigint as current_idle_seconds,
+                COALESCE(SUM(totalxp), 0) as total_xp,
+                COALESCE(SUM(gold), 0) as total_gold,
+                COALESCE(SUM(tokens), 0) as total_tokens,
+                COALESCE(SUM(totalquests), 0) as total_quests,
+                COALESCE(SUM(monster_kills), 0) as total_monster_kills,
+                COALESCE(SUM(monster_deaths), 0) as total_deaths,
+                COALESCE(SUM(total_online_seconds), 0) as total_online_all,
+                COALESCE(SUM(total_idle_seconds), 0) as total_idle_all,
+                COALESCE(SUM(total_offline_seconds), 0) as total_offline_all,
+                COALESCE(SUM(CASE WHEN idle_since > 0 THEN :now_ts - idle_since ELSE 0 END), 0) as current_idle_seconds,
                 COALESCE(SUM(CASE WHEN online AND last_online_at > 0 THEN :now_ts - last_online_at ELSE 0 END), 0)
-                ::bigint as current_online_seconds,
-                COALESCE(SUM(CASE WHEN created > 0 THEN :now_ts - created ELSE 0 END), 0)::bigint as total_age,
-                COUNT(*)::bigint as player_count
+                as current_online_seconds,
+                COALESCE(SUM(CASE WHEN created > 0 THEN :now_ts - created ELSE 0 END), 0) as total_age,
+                COUNT(*) as player_count
             FROM users
         """, {"now_ts": now_ts})
 

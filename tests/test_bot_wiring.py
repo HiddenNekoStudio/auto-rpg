@@ -21,12 +21,13 @@ def _build_app():
 
     def fake_run_polling(self, *args, **kwargs):
         captured["app"] = self
+        captured["run_polling_kwargs"] = kwargs
 
     with patch.object(Application, "run_polling", fake_run_polling), \
          patch.object(bot, "init_db", lambda: None), \
          patch.object(cfg, "TELEGRAM_TOKEN", FAKE_TOKEN):
         bot.main()
-    return captured["app"]
+    return captured["app"], captured["run_polling_kwargs"]
 
 
 def _collect(app):
@@ -41,15 +42,24 @@ def _collect(app):
 
 
 def test_main_registers_journal_commands_and_callbacks():
-    commands, patterns = _collect(_build_app())
+    app, _ = _build_app()
+    commands, patterns = _collect(app)
 
     for command in ("journal", "bestiary", "nemesis", "spellbook", "mystats", "respec"):
         assert command in commands
     assert "^codex_" in patterns
+    # Кнопки встречи с монстром [Забить]/[Пропустить] убраны: плагин monster_encounters
+    # теперь ведёт авто-бой через on_game_tick, callback-хендлеров не регистрирует.
 
 
 def test_main_registers_no_duplicate_commands():
-    commands, _ = _collect(_build_app())
+    app, _ = _build_app()
+    commands, _ = _collect(app)
 
     duplicates = sorted({c for c in commands if commands.count(c) > 1})
     assert duplicates == []
+
+
+def test_main_sets_explicit_long_poll_timeout():
+    _, run_polling_kwargs = _build_app()
+    assert run_polling_kwargs["timeout"] == cfg.TELEGRAM_POLL_TIMEOUT
