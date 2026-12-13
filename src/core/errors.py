@@ -22,9 +22,19 @@ logger = logging.getLogger(__name__)
 
 async def global_error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Глобальный обработчик ошибок — бот не падает при багах"""
-    
+
+    # Логируем реальную ошибку (с трейсбеком) ДО проверки update.
+    # Раньше при update=None мы просто возвращались и теряли причину —
+    # в логе оставался только бесполезный "Update is None".
+    if context.error is not None:
+        logger.error(
+            f"Unhandled error (update={type(update).__name__}): {context.error}",
+            exc_info=context.error,
+        )
+
     if not update:
-        logger.warning("Update is None in error handler")
+        # Ошибка вне контекста запроса (старт/фоновые задачи) — ответить некому.
+        logger.warning("Error with no active Update; see traceback above")
         return
     
     # Получаем язык игрока для ответа

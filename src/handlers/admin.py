@@ -16,6 +16,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 
 import config as cfg
 from bot import ctime, item_string, send_to_players
+from core.telegram_utils import retry_after_seconds
 from db import Boss, Player
 from loot import get_item
 
@@ -73,7 +74,7 @@ async def safe_edit(query, text, keyboard=None, parse_mode="Markdown", retries=3
             await query.edit_message_text(text, parse_mode=parse_mode, reply_markup=keyboard)
             return
         except RetryAfter as e:
-            await asyncio.sleep(e.retry_after + 1)
+            await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
         except (NetworkError, TimedOut):
             if attempt < retries - 1:
                 await asyncio.sleep(1.5 * (attempt + 1))

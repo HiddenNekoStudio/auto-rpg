@@ -3,21 +3,18 @@ game/quests.py — Event-based система прогресса квестов
 Вызывается из game events при победах, XP, дуэлях и т.д.
 """
 import logging
+import re
 import time
 
 import config as cfg
+from core.event_bus import emit_boss_defeated, emit_xp_changed
 from data.quest_config import (
     EVENT_TO_CATEGORY,
     calculate_penalty,
     calculate_rewards,
     is_expired,
 )
-import sqlalchemy
 from db import Player, PlayerQuest, database
-from core.event_bus import emit_boss_defeated, emit_xp_changed
-
-
-
 
 # ═══════════════════════════════════════════════════════════════
 # QUEST PROGRESS NOTIFICATIONS
@@ -29,6 +26,37 @@ THRESHOLD_ICONS = {
     50: "🟡",
     75: "🟠",
 }
+
+
+def _normalize_monster_type(monster_name: str) -> str:
+    """Return the canonical monster id for a displayed or decorated name.
+
+    Legacy encounters pass localized display names while newer systems pass
+    ids.  Quests and the bestiary must use ids in both cases; otherwise a
+    quest targeting ``goblin`` never advances after a Russian display-name
+    encounter.
+    """
+    if not isinstance(monster_name, str) or not monster_name.strip():
+        return ""
+
+    normalized = monster_name.casefold()
+    from game.factories import MonsterFactory
+
+    monsters = MonsterFactory.get_config()._data
+    for monster in monsters:
+        monster_id = monster.get("id", "")
+        if normalized == monster_id.casefold():
+            return monster_id
+
+    # Match the configured localized species name as a whole word.  This
+    # tolerates rank icons, prefixes, and named-elites while avoiding partial
+    # matches inside unrelated words.
+    for monster in monsters:
+        for field in ("name_ru", "name_en"):
+            label = str(monster.get(field, "")).casefold().strip()
+            if label and re.search(rf"(?<!\w){re.escape(label)}(?!\w)", normalized):
+                return monster["id"]
+    return ""
 
 
 async def send_quest_progress_notification(player: Player, quest: PlayerQuest, new_pct: int, bot=None):

@@ -2,7 +2,7 @@
 loops.py — игровые циклы
 
 Содержит основной игровой тик (main_loop), квестовый тик (quest_loop),
-обработку повышения уровня, глобальные события и управление циклами.
+global-события и управление циклами. Повышение уровня — в services/progress_service.py.
 """
 import asyncio
 import json
@@ -15,30 +15,23 @@ from datetime import datetime
 from telegram.ext import Application
 
 import config as cfg
-from bot import ctime, send_to_players
+from bot import send_to_players
 from core.event_bus import emit_global_event
 from core.redis_cache import PlayerState
-from data.locations import get_location_coords
 from db import Player, database
 from game.challenge import challenge_opp
 from game.events import randomevent
 from handlers.quests import get_player_locked_quest
+from services.movement_service import MovementService
+from services.progress_service import ProgressService
+from services.tick_scheduler import TickScheduler
 
 logger = logging.getLogger(__name__)
 
 _use_redis = os.getenv("USE_REDIS", "false").lower() == "true"
 _player_state: PlayerState = None
 
-# Счётчики
-_token_counter        = 0
-_global_event_counter = 0
-_monster_counter      = 0  # для встреч с монстрами каждые 1 час
-_daily_quest_counter = 0  # для ежедневных квестов
-_boss_respawn_counter = 0  # для респауна боссов каждые 4 дня
-_quest_cleanup_counter = 0  # для очистки старых квестов
-_online_time_counter = 0  # для инкремента total_online_seconds каждый tick
-_pet_counter = 0  # для прокачки питомцев каждые PET_XP_INTERVAL
-_clan_boss_spawn_counter = 0  # для спавна клановых боссов каждые CLAN_BOSS_SPAWN_INTERVAL
+# Счётчики тиков — централизованно в services.tick_scheduler.TickScheduler.
 
 
 async def init_player_state():
@@ -96,97 +89,6 @@ _IDLE_PERSIST_SQL = (
 )
 
 
-async def levelup(bot, player: Player) -> None:
-    """Повышение уровня игрока.
-
-    Начисляет +1 уровень, сбрасывает currentxp,
-    генерирует предмет-награду и шлёт уведомление.
-
-    Args:
-        bot: Экземпляр Telegram Bot.
-        player: Игрок, получивший уровень.
-    """
-    from bot import item_string
-    from loot import get_item
-
-    lang = player.lang or "ru"
-    player.level    += 1
-    player.currentxp = 0
-    player.nextxp    = cfg.xp_for_level(player.level)
-
-    item, slot, replaced = await get_item(player)
-
-    sold = 0
-    if not replaced:
-        # Награда за уровень, не попавшая в слот, продаётся (сундуки за золото
-        # не затрагиваем: get_item общий, продажа там дала бы петлю золота).
-        from game.autosell import sell_item
-        sold = await sell_item(player, item)
-
-    if lang == "en":
-        footer = (
-            f"🎒 {slot} *stronger* — equipped!"
-            if replaced else
-            f"🎒 {slot} weaker — sold for 💰{sold}."
-        )
-    else:
-        footer = (
-            f"🎒 {slot} *сильнее* — экипирован!"
-            if replaced else
-            f"🎒 {slot} слабее — продан за 💰{sold}."
-        )
-
-    if lang == "en":
-        text = (
-            "*LEVEL UP!*\n\n"
-            + player.name + " has reached level *" + str(player.level) + "*!\n"
-            + "Next level in: *" + ctime(player.nextxp, lang) + "*\n\n"
-            + "🎁 *Reward!*\n"
-            + item_string(item, lang) + "\n"
-            + "_" + footer + "_"
-        )
-    else:
-        text = (
-            "*ПОВЫШЕНИЕ УРОВНЯ!*\n\n"
-            + player.name + " достиг *" + str(player.level) + "* уровня!\n"
-            + "До следующего уровня: *" + ctime(player.nextxp, lang) + "*\n\n"
-            + "🎁 *Награда!*\n"
-            + item_string(item, lang) + "\n"
-            + "_" + footer + "_"
-        )
-
-    try:
-        from game.acts import act_name, check_act_progress
-        for act in await check_act_progress(player):
-            reward = f" (+{act.tokens} 🪙)" if act.tokens else ""
-            label = "New act" if lang == "en" else "Новый акт"
-            text += f"\n\n📜 *{label} {act.number}: {act_name(act, lang)}*{reward}"
-    except Exception:
-        logging.exception("acts check error uid=%s", player.uid)
-
-    try:
-        from game.stats import STAT_ICONS, grant_level_point
-        stat = await grant_level_point(player)
-        text += f"\n\n{STAT_ICONS[stat]} +1 {stat.upper()}"
-        # Характеристики меняют максимумы HP/MP/DPS — сбрасываем кэши
-        player.sync_max_hp_mp()
-        from core.dps import invalidate_dps_cache
-        invalidate_dps_cache(player.uid)
-    except Exception:
-        logging.exception("prime stats error uid=%s", player.uid)
-
-    try:
-        from game.spellbook import learn_on_levelup, spell_name
-        spell = await learn_on_levelup(player)
-        if spell:
-            label = "New spell" if lang == "en" else "Новое заклинание"
-            text += f"\n\n📕 *{label}: {spell_name(spell, lang)}*"
-    except Exception:
-        logging.exception("spellbook error uid=%s", player.uid)
-
-    await send_to_players(bot, text, player_uids=[player.uid])
-
-
 async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
     """Обработка одного игрока за тик.
 
@@ -201,40 +103,8 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
 
     from plugins.vip_shop import get_speed_multiplier
     boost = get_speed_multiplier(player)
-    move_r = round(1 * boost)
-    move_big = round(3 * boost)
-
-    if locked_quest:
-        target_loc_id = locked_quest.target_location_id
-        target_x, target_y = get_location_coords(target_loc_id)
-        
-        if target_x is not None:
-            move_direction = random.choice(["north", "south", "east", "west"])
-            
-            if move_direction == "north" and player.y < target_y:
-                player.y = min(player.y + move_r, target_y)
-            elif move_direction == "south" and player.y > target_y:
-                player.y = max(player.y - move_r, target_y)
-            elif move_direction == "east" and player.x < target_x:
-                player.x = min(player.x + move_r, target_x)
-            elif move_direction == "west" and player.x > target_x:
-                player.x = max(player.x - move_r, target_x)
-            else:
-                move_roll = random.random()
-                if move_roll < 0.7:
-                    player.x = random.randint(player.x - move_r, player.x + move_r) % cfg.MAP_SIZE[0]
-                    player.y = random.randint(player.y - move_r, player.y + move_r) % cfg.MAP_SIZE[1]
-                else:
-                    player.x = random.randint(player.x - move_big, player.x + move_big) % cfg.MAP_SIZE[0]
-                    player.y = random.randint(player.y - move_big, player.y + move_big) % cfg.MAP_SIZE[1]
-    else:
-        move_roll = random.random()
-        if move_roll < 0.7:
-            player.x = random.randint(player.x - move_r, player.x + move_r) % cfg.MAP_SIZE[0]
-            player.y = random.randint(player.y - move_r, player.y + move_r) % cfg.MAP_SIZE[1]
-        else:
-            player.x = random.randint(player.x - move_big, player.x + move_big) % cfg.MAP_SIZE[0]
-            player.y = random.randint(player.y - move_big, player.y + move_big) % cfg.MAP_SIZE[1]
+    # Движение — единый сервис (блуждание / ход к цели закреплённого квеста).
+    MovementService().move(player, locked_quest, boost=boost)
 
     if old_x != player.x or old_y != player.y:
         from data.locations import find_location
@@ -312,7 +182,9 @@ async def _process_player_tick(bot, player: Player, tick_number: int) -> dict:
 
     leveled = False
     if player.currentxp >= player.nextxp:
-        await levelup(bot, player)
+        # Повышение уровня — единый сервис (награда + акты/статы/заклинания).
+        text = await ProgressService().levelup(player)
+        await send_to_players(bot, text, player_uids=[player.uid])
         leveled = True
 
     from game.races import get_race_xp_mult
@@ -378,14 +250,10 @@ async def main_loop(bot) -> None:
     Args:
         bot: Экземпляр Telegram Bot.
     """
-    global _token_counter, _global_event_counter, _monster_counter, _boss_respawn_counter, _quest_cleanup_counter, _online_time_counter
-    tick_number = _monster_counter  # используется passive-скиллами
-    _token_counter        += cfg.INTERVAL
-    _global_event_counter += cfg.INTERVAL
-    _monster_counter      += cfg.INTERVAL
-    _boss_respawn_counter += cfg.INTERVAL
-    _quest_cleanup_counter += cfg.INTERVAL
-    _online_time_counter  += cfg.INTERVAL
+    scheduler = TickScheduler()
+    # tick_number для passive-скиллов — значение до шага (старая семантика)
+    tick_number = scheduler.get("monster")
+    scheduler.advance("monster")
 
     # ── Оффлайн по таймауту ──────────────────────
     now   = int(datetime.today().timestamp())
@@ -529,8 +397,7 @@ async def main_loop(bot) -> None:
     # (старый код перенесён в plugins/monsters.py)
 
     # ── Респаун боссов: каждые 4 дня ──────────────────────
-    if _boss_respawn_counter >= BOSS_RESPAWN_INTERVAL:
-        _boss_respawn_counter = 0
+    if scheduler.tick("boss_respawn", BOSS_RESPAWN_INTERVAL):
         from game.bosses import check_and_spawn_bosses, check_boss_despawn
         await check_and_spawn_bosses(bot)
         await check_boss_despawn(bot)
@@ -575,8 +442,7 @@ async def main_loop(bot) -> None:
             logging.warning("atomic persist failed (non-fatal): %s", e)
 
     # ── Токены за время онлайна ───────────────────
-    if _token_counter >= cfg.TOKEN_TIME:
-        _token_counter = 0
+    if scheduler.tick("token", cfg.TOKEN_TIME):
         try:
             await database.execute("UPDATE users SET tokens = tokens + 1 WHERE online = TRUE")
             logging.info("Токены выданы %d игрокам", len(players))
@@ -584,8 +450,7 @@ async def main_loop(bot) -> None:
             logging.warning("token update failed (non-fatal): %s", e)
 
     # ── Аккумуляция total_online_seconds каждый tick ─────
-    if _online_time_counter >= cfg.INTERVAL:
-        _online_time_counter = 0
+    if scheduler.tick("online_time", cfg.INTERVAL):
         try:
             await database.execute(
                 "UPDATE users SET total_online_seconds = total_online_seconds + :interval WHERE online = TRUE",
@@ -595,8 +460,7 @@ async def main_loop(bot) -> None:
             logging.warning("online_time update failed (non-fatal): %s", e)
 
     # ── Глобальное событие каждые 5 часов ────────
-    if _global_event_counter >= GLOBAL_EVENT_INTERVAL:
-        _global_event_counter = 0
+    if scheduler.tick("global_event", GLOBAL_EVENT_INTERVAL):
         if players:
             await global_event(bot, players)
             logging.info("Глобальное событие для %d игроков", len(players))
@@ -611,11 +475,9 @@ async def quest_loop(bot) -> None:
     Args:
         bot: Экземпляр Telegram Bot.
     """
-    global _daily_quest_counter, _quest_cleanup_counter
-    
-    _daily_quest_counter += cfg.INTERVAL
-    if _daily_quest_counter >= DAILY_QUEST_INTERVAL:
-        _daily_quest_counter = 0
+    scheduler = TickScheduler()
+
+    if scheduler.tick("daily_quest", DAILY_QUEST_INTERVAL):
         try:
             await generate_daily_quests(bot)
         except Exception as e:
@@ -623,7 +485,7 @@ async def quest_loop(bot) -> None:
             err_msg = str(e).lower()
             if "database" in err_msg or "connection" in err_msg or "sqlite" in err_msg or "postgresql" in err_msg:
                 logger.error(f"Daily quest generation failed (DB unavailable): {e}")
-                _daily_quest_counter = DAILY_QUEST_INTERVAL - cfg.INTERVAL
+                scheduler.set("daily_quest", DAILY_QUEST_INTERVAL - cfg.INTERVAL)
             else:
                 logger.error(f"Daily quest generation failed: {e}")
     
@@ -635,8 +497,7 @@ async def quest_loop(bot) -> None:
         logger.warning(f"Expired quest cleanup error: {e}")
 
     # ── Очистка старых квестов ──────────────────────
-    if _quest_cleanup_counter >= QUEST_CLEANUP_INTERVAL:
-        _quest_cleanup_counter = 0
+    if scheduler.tick("quest_cleanup", QUEST_CLEANUP_INTERVAL):
         try:
             from game.quests import cleanup_expired_offers, cleanup_old_completed_quests
             await cleanup_expired_offers()
@@ -746,11 +607,8 @@ async def hunting_loop(bot) -> None:
 
 async def pet_loop(bot) -> None:
     """Тик питомцев — прокачка XP и обновление бонусов активных игроков."""
-    global _pet_counter
-    _pet_counter += cfg.INTERVAL
-    if _pet_counter < cfg.PET_XP_INTERVAL:
+    if not TickScheduler().tick("pet", cfg.PET_XP_INTERVAL):
         return
-    _pet_counter = 0
     from game.pets import add_pet_xp, refresh_cache
     players = await Player.objects.filter(online=True).all()
     for p in players:
@@ -763,16 +621,13 @@ async def pet_loop(bot) -> None:
 
 async def clan_boss_loop(bot) -> None:
     """Тик клановых боссов — спавн, авто-вклад урона, победа/деспаун."""
-    global _clan_boss_spawn_counter
     from game.clan_bosses import spawn_for_clans, tick
     try:
         await tick(bot)
     except Exception as e:
         logging.error("clan_boss tick error: %s", e, exc_info=True)
-    _clan_boss_spawn_counter += cfg.INTERVAL
-    if _clan_boss_spawn_counter < cfg.CLAN_BOSS_SPAWN_INTERVAL:
+    if not TickScheduler().tick("clan_boss_spawn", cfg.CLAN_BOSS_SPAWN_INTERVAL):
         return
-    _clan_boss_spawn_counter = 0
     try:
         spawned = await spawn_for_clans()
         if spawned:

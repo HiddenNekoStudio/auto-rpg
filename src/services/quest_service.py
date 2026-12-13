@@ -15,6 +15,8 @@ services/quest_service.py — Единый обработчик прогресс
 import asyncio
 import logging
 
+import ormar
+
 from core.event_bus import EventType, GameEvent, event_bus
 from data.quest_config import EVENT_TO_CATEGORY
 from db import Player, PlayerQuest
@@ -98,8 +100,11 @@ class QuestService:
         async with lock:
             try:
                 player = await Player.objects.get(uid=player_uid)
-            except Exception:
+            except ormar.NoMatch:
                 return  # игрока нет — пропускаем событие
+            except Exception:
+                logger.exception("Quest event ignored after player lookup failed: uid=%s", player_uid)
+                return
 
             all_active = await self._get_active_quests(player_uid)
             quests = [q for q in all_active if q.category == category]

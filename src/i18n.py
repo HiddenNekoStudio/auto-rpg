@@ -209,8 +209,6 @@ STRINGS = {
         "quest_goal":       "🎯 Задача: {goal}",
         "quest_progress":   "⏳ Прогресс: {time} осталось",
         "quest_deadline":   "⏰ Дедлайн через: {time}",
-        "quest_active":     "Квест: {goal}",
-
         # Индивидуальные квесты на локациях
         "location_quest_new":   "🎯 <b>Новый квест в локации!</b>\n\n<b>{title}</b>\n\n{desc}\n\n📍 Локация: {location}\n\n🎁 Награда: XP +{xp} | Золото +{gold}\n\nПринять?",
         "location_quest_accept":    "✅ Квест принят!",
@@ -570,8 +568,6 @@ STRINGS = {
         "quest_goal":       "🎯 Goal: {goal}",
         "quest_progress":   "⏳ Progress: {time} remaining",
         "quest_deadline":   "⏰ Deadline in: {time}",
-        "quest_active":     "Quest: {goal}",
-
         # Location quests
         "location_quest_new":   "🎯 *New quest at location!*\n\n*{title}*\n\n{desc}\n\n📍 Location: {location}\n\n🎁 Reward: XP +{xp} | Gold +{gold}\n\nAccept?",
         "location_quest_accept":    "✅ Quest accepted!",
@@ -615,15 +611,6 @@ STRINGS = {
         "choose_class":     "💼 <b>Choose your class:</b>",
         "class_set":        "✅ Class selected: <b>{class_name}</b>",
         "class_changed":    "🔄 Class changed: <b>{class_name}</b>",
-
-        # Race
-        "choose_race":      "⚔️ Choose your hero's race:",
-        "race_set":         "✅ Race selected: *{race}*",
-        "race_changed":     "✅ Race changed to: *{race}*",
-        "btn_race":         "🧬 Change race",
-
-        # Global event
-        "global_event_msg": "⚡ *World Event!*\n\nThe gods turn their gaze to the kingdom...\n{event_text}",
 
         # Bosses
         "boss_zone": "⚠️ <b>BOSS ZONE!</b>\n\n<b>{title}</b>\n📍 {location} ({x}, {y})\n🎓 Level: <b>{level}</b>\n⚔️ Victory chance: <b>{chance}%</b>\n\n{item_info}\n\nChoose action:",

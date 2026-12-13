@@ -5,10 +5,18 @@ core/telegram_utils.py — утилиты для работы с Telegram API
 """
 import asyncio
 import logging
+from datetime import timedelta
 
 from telegram.error import NetworkError, RetryAfter, TimedOut
 
 logger = logging.getLogger(__name__)
+
+
+def retry_after_seconds(retry_after: int | float | timedelta) -> float:
+    """Normalize PTB's legacy numeric and future ``timedelta`` retry values."""
+    if isinstance(retry_after, timedelta):
+        return retry_after.total_seconds()
+    return float(retry_after)
 
 
 async def safe_edit(query, text: str, keyboard=None, parse_mode: str = "HTML",
@@ -20,7 +28,7 @@ async def safe_edit(query, text: str, keyboard=None, parse_mode: str = "HTML",
             await query.edit_message_text(text, parse_mode=parse_mode, reply_markup=keyboard)
             return
         except RetryAfter as e:
-            await asyncio.sleep(e.retry_after + 1)
+            await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
         except (NetworkError, TimedOut):
             if attempt < retries - 1:
                 await asyncio.sleep(1.5 * (attempt + 1))
@@ -52,7 +60,7 @@ async def send_photo_safe(chat_id, photo, caption: str = "", parse_mode: str = "
             )
             return
         except RetryAfter as e:
-            await asyncio.sleep(e.retry_after + 1)
+            await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
         except (NetworkError, TimedOut):
             if attempt < retries - 1:
                 await asyncio.sleep(1.5 * (attempt + 1))

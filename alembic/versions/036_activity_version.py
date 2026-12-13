@@ -9,8 +9,6 @@ users.activity — одна активная боевая активность (
 users.version, dungeon_runs.version, arena_runs.version — оптимистичные
    версии для read-modify-write записей боевого состояния.
 """
-from collections.abc import Sequence
-
 import sqlalchemy as sa
 
 from alembic import op

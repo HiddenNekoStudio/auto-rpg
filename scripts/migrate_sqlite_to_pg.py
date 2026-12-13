@@ -46,7 +46,7 @@ SERIAL_TABLES = [
 # Map SQLite types to PostgreSQL for column creation
 # (only used for table discovery - we rely on alembic for schema)
 TABLE_ORDER = [
-    "quests", "player_quests", "bosses", "users",
+    "player_quests", "bosses", "users",
     "clans", "clan_members", "clan_applications", "clan_invites",
     "player_passives", "player_active_skills", "star_purchases",
 ]

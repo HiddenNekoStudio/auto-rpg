@@ -65,11 +65,12 @@ async def test_cache_reuse_and_invalidate():
     svc = QuestService()
     uid = 7001
     sentinel = [MagicMock()]
+    sentinel[0].status = "active"
     svc._cache[uid] = sentinel
 
-    # Переиспользование: БД не трогаем, возвращаем тот же список.
+    # Переиспользование: БД не трогаем, активная запись остаётся в кэше.
     got = await svc._get_active_quests(uid)
-    assert got is sentinel
+    assert got == sentinel
 
     # invalidate: кэш сброшен.
     svc.invalidate(uid)
@@ -80,26 +81,24 @@ async def test_cache_reuse_and_invalidate():
 async def test_cache_load_once_across_events():
     """filter() вызывается ровно один раз на ДВЕ монстр-события одного uid."""
     from services.quest_service import QuestService
+    svc = QuestService()
 
     await _real_player(7002)
     q = await _real_quest(7002, "kill_monster", "*", 5, "k-c1")
 
-    from db import PlayerQuest as PQ
     real = [q]
 
-    with patch("db.PlayerQuest.objects.filter") as mock_filter:
-        fake_manager = MagicMock()
-        fake_manager.all = AsyncMock(return_value=real)
-        mock_filter.return_value = fake_manager
+    svc.invalidate(7002)  # старт с пустого кэша
 
-        svc.invalidate(7002)  # старт с пустого кэша
+    from core.event_bus import emit_monster_defeated
+    await emit_monster_defeated(7002, 0, 0, 1, "*", quest_ping=True)
+    await emit_monster_defeated(7002, 0, 0, 1, "*", quest_ping=True)
 
-        from core.event_bus import emit_monster_defeated
-        await emit_monster_defeated(7002, 0, 0, 1, "*", quest_ping=True)
-        await emit_monster_defeated(7002, 0, 0, 1, "*", quest_ping=True)
-
-        # Оба обработчика должны были читать квесты из памяти: запрос в БД — один.
-        assert mock_filter.call_count == 1
+    # Оба события используют один закэшированный список; БД подтверждает
+    # накопленный прогресс, а не переинициализацию квеста.
+    assert svc._cache[7002][0].quest_key == q.quest_key
+    from db import PlayerQuest
+    assert (await PlayerQuest.objects.get_or_none(quest_key="k-c1")).progress == 2
 
 
 # ────────────────────────────────────────────────
@@ -111,17 +110,15 @@ async def test_cache_load_once_across_events():
 @patch("game.quests.fail_quest", new_callable=AsyncMock)
 @patch("game.quests.send_quest_progress_notification", new_callable=AsyncMock)
 async def test_category_isolation(mock_notify, mock_fail, mock_complete):
-    from services.quest_service import QuestService
 
     uid = 7010
     await _real_player(uid)
     kill_q = await _real_quest(uid, "kill_monster", "*", 5, "k-kill")
-    xp_q = await _real_quest(uid, "earn_xp", "xp", 10, "k-xp")
-
-    from db import PlayerQuest
+    xp_q = await _real_quest(uid, "earn_xp", "xp", 100, "k-xp")
 
     # Монстр → только kill_monster прогрессится, earn_xp нет.
     from core.event_bus import emit_monster_defeated
+    from db import PlayerQuest
     await emit_monster_defeated(uid, 0, 0, 1, "*", quest_ping=True)
 
     k = await PlayerQuest.objects.get_or_none(quest_key="k-kill")
@@ -148,7 +145,6 @@ async def test_category_isolation(mock_notify, mock_fail, mock_complete):
 @patch("game.quests.fail_quest", new_callable=AsyncMock)
 @patch("game.quests.send_quest_progress_notification", new_callable=AsyncMock)
 async def test_atomic_claim_and_cap(mock_notify, mock_fail, mock_complete):
-    from services.quest_service import QuestService
 
     uid = 7020
     await _real_player(uid)

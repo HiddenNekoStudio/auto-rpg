@@ -39,7 +39,10 @@ async def test_earn_xp_progress_by_amount(mock_pq, mock_notify, mock_fail, mock_
     mock_pq.objects.filter.return_value.all = AsyncMock(return_value=[q])
 
     from game.quests import check_quest_progress
-    await check_quest_progress(MagicMock(uid=1), "xp_gained", {"target_id": "xp", "amount": 120})
+    with patch("game.quests.database.execute", new_callable=AsyncMock), patch(
+        "game.quests.database.fetch_one", new_callable=AsyncMock, return_value=None
+    ):
+        await check_quest_progress(MagicMock(uid=1), "xp_gained", {"target_id": "xp", "amount": 120})
 
     assert q.progress == 120
     mock_complete.assert_not_awaited()
@@ -56,13 +59,19 @@ async def test_win_battle_progress_is_max(mock_pq, mock_notify, mock_fail, mock_
 
     q = _fake_quest(category="win_battle", target_id="streak", target_count=5, progress=2)
     mock_pq.objects.filter.return_value.all = AsyncMock(return_value=[q])
-    await check_quest_progress(p, "win_streak", {"target_id": "streak", "count": 4})
+    with patch("game.quests.database.execute", new_callable=AsyncMock), patch(
+        "game.quests.database.fetch_one", new_callable=AsyncMock, return_value=None
+    ):
+        await check_quest_progress(p, "win_streak", {"target_id": "streak", "count": 4})
     assert q.progress == 4
     mock_complete.assert_not_awaited()
 
     q2 = _fake_quest(category="win_battle", target_id="streak", target_count=5, progress=3)
     mock_pq.objects.filter.return_value.all = AsyncMock(return_value=[q2])
-    await check_quest_progress(p, "win_streak", {"target_id": "streak", "count": 5})
+    with patch("game.quests.database.execute", new_callable=AsyncMock), patch(
+        "game.quests.database.fetch_one", new_callable=AsyncMock, return_value={"quest_key": "test"}
+    ):
+        await check_quest_progress(p, "win_streak", {"target_id": "streak", "count": 5})
     assert q2.progress == 5
     mock_complete.assert_awaited_once()
 
@@ -94,7 +103,10 @@ async def test_on_win_streak_progresses_both(mock_pq, mock_notify, mock_fail, mo
     mock_pq.objects.filter.return_value.all = AsyncMock(side_effect=[[streak_q], [survive_q]])
 
     from game.quests import on_win_streak
-    await on_win_streak(MagicMock(uid=1), 3)
+    with patch("game.quests.database.execute", new_callable=AsyncMock), patch(
+        "game.quests.database.fetch_one", new_callable=AsyncMock, side_effect=[None, {"quest_key": "test"}]
+    ):
+        await on_win_streak(MagicMock(uid=1), 3)
 
     assert streak_q.progress == 3
     assert survive_q.progress == 1

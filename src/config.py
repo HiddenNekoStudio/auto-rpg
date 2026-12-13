@@ -5,10 +5,9 @@ import logging
 import os
 from functools import lru_cache
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
-)
+from core.logging_config import configure_logging
+
+configure_logging()  # единая настройка логирования (см. core/logging_config.py)
 logger = logging.getLogger(__name__)
 
 
@@ -95,6 +94,10 @@ DBPASS = os.getenv("DBPASS", "autorpg_pass")
 DBHOST = os.getenv("DBHOST", "localhost")
 
 def _safe_int(value, default=5432):
+    # Unset optional environment variables are normal; warn only for values
+    # that were actually supplied but cannot be parsed.
+    if value is None or value == "":
+        return default
     try:
         return int(value)
     except (ValueError, TypeError):
@@ -122,6 +125,9 @@ TELEGRAM_TIMEOUT = _safe_int(os.getenv("TELEGRAM_TIMEOUT"), 15)
 # Сколько раз повторить загрузку бота (bootstrap) при сетевых ошибках на старте.
 # В PTB 22.x run_polling(bootstrap_retries=0) — одна попытка и краш: "Failed run number 0 of 0".
 TELEGRAM_BOOTSTRAP_RETRIES = _safe_int(os.getenv("TELEGRAM_BOOTSTRAP_RETRIES"), 3)
+# Длительность long-poll запроса getUpdates. Read timeout для него задаётся
+# отдельно в bot.py и всегда больше этого значения.
+TELEGRAM_POLL_TIMEOUT = _safe_int(os.getenv("TELEGRAM_POLL_TIMEOUT"), 20)
 # Базовое время до следующего уровня (секунды), 600 = 10 минут
 TIME_BASE = 600
 # Экспонента роста времени до следующего уровня
@@ -272,6 +278,7 @@ FURY_RESET_LOSS = 50       # % ярости, теряемый при смерт�
 # Интервал спавна одного монстра (сек, для разнесённого спавна)
 SPAWN_MIN_INTERVAL = 60     # мин 1 минута
 SPAWN_MAX_INTERVAL = 300    # макс 5 минут
+
 
 # Региональные бонусы (множители XP/Gold за тип локации)
 REGION_BONUSES = {

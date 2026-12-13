@@ -188,7 +188,9 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
         player.gold += gold_reward
 
         # Квесты: id монстра для QuestService (target matching по виду).
-        await emit_monster_defeated(player.uid, effective_val, gold_reward, monster_level, monster_id=monster)
+        from game.quests import _normalize_monster_type
+        monster_id = _normalize_monster_type(monster)
+        await emit_monster_defeated(player.uid, effective_val, gold_reward, monster_level, monster_id=monster_id)
         await emit_gold_changed(player.uid, gold_reward, "monster_victory")
 
         passive_kill_msg = f"\n{kill_res.message}" if kill_res.triggered and kill_res.message else ""

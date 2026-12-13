@@ -731,7 +731,7 @@ async def take_quest_callback(update, context):
     quest_take_type = parts[2]
 
     from data.quests import generate_quest
-    from game.quests import can_offer_new_quests, is_quest_on_cooldown, apply_quest_cooldown
+    from game.quests import apply_quest_cooldown, can_offer_new_quests, is_quest_on_cooldown
 
     # Анти-спам: пауза между принятиями новых квестов.
     if await is_quest_on_cooldown(player):

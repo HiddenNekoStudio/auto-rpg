@@ -84,6 +84,14 @@ RANK_PENALTY = {
 
 _RANK_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 
+# Ярусы группы монстров: (офсет уровня к уровню игрока, ступеней ранга ниже cap).
+# i=0 = лидер (сильнейший), дальше — слабее. Максимум 3 слота.
+PACK_TIERS = [
+    (0, 0),   # лидер: уровень игрока, ранг = cap
+    (-1, 1),  # средний: -1 к уровню, ранг на ступень ниже cap
+    (-2, 2),  # слабый: -2 к уровню, ранг на 2 ступени ниже cap
+]
+
 
 def _create_quest_target(monster_id: str, player_level: int, allowed_types,
                          max_rank: str, min_rank: str | None):
@@ -201,26 +209,11 @@ class MonsterEncountersPlugin(GamePlugin):
                     rank_cap = rcap
                     break
 
-            # streak-based min rank
-            min_rank = None
-            for s, rfloor in cfg.STREAK_RANK_FLOOR:
-                if streak >= s:
-                    min_rank = rfloor
-
-            # count by streak
-            if streak >= 5:
-                count = random.randint(2, 3)
-            elif streak >= 2:
-                count = random.randint(1, 2)
-            else:
-                count = 1
-
-            is_party = random.random() < cfg.PARTY_CHANCE
-            if is_party:
-                count = max(2, count * 2)
+            # Групповой спавн: 2–3 монстра разных уровней (лидер → слабый).
+            count = min(random.randint(2, 3), len(PACK_TIERS))
 
             monsters = []
-            # PQ3: quest target bias — bias spawn toward active kill_monster quest target
+            # PQ3: quest target bias — лидер пакета может быть целью квеста.
             quest_target_type = None
             try:
                 from db import PlayerQuest
@@ -234,25 +227,34 @@ class MonsterEncountersPlugin(GamePlugin):
             except Exception:
                 quest_target_type = None
 
-            for _ in range(count):
+            for i in range(count):
                 from game.factories import MonsterFactory
+                off, steps = PACK_TIERS[i]
+                lvl = max(1, player.level + off)
+                # ранг лидера = cap; у слабых — на `steps` ступеней ниже (не ниже Common)
+                rcap_idx = _RANK_ORDER.index(rank_cap) - steps
+                xrank = _RANK_ORDER[max(0, min(len(_RANK_ORDER) - 1, rcap_idx))]
+
                 monster = None
-                if quest_target_type and random.random() < cfg.QUEST_TARGET_SPAWN_BIAS:
+                if i == 0 and quest_target_type and random.random() < cfg.QUEST_TARGET_SPAWN_BIAS:
                     monster = _create_quest_target(
-                        quest_target_type, player.level, allowed_types, rank_cap, min_rank
+                        quest_target_type, lvl, allowed_types, xrank, None
                     )
                 if monster is None:
                     monster = MonsterFactory.create_random(
-                        player.level,
+                        lvl,
                         allowed_types=allowed_types,
-                        max_rank=rank_cap,
-                        min_rank=min_rank,
+                        max_rank=xrank,
+                        min_rank=None,
                     )
 
-                if is_party:
-                    monster._is_party = True
+                monster._is_party = True  # всегда группа
+                # Лидер пакета (слот 0): +25% к урону, помечен для превью.
+                if i == 0:
+                    monster._is_leader = True
+                    monster._dps = int(monster._dps * 1.25)
                 else:
-                    monster._is_party = False
+                    monster._is_leader = False
 
                 # elite/boss variant (cumulative thresholds)
                 var_roll = random.random()
@@ -269,10 +271,9 @@ class MonsterEncountersPlugin(GamePlugin):
                 total_monsters += 1
 
             if monsters:
+                # Полная автоматизация: бой стартует автоматически на следующем тике (без кнопок).
                 self._pending_fights[uid] = monsters
-                if uid not in self._next_fight_time:
-                    self._next_fight_time[uid] = now
-                logger.info(f"Player {uid} (lvl {player.level}): queued {len(monsters)} monsters (party={is_party}, streak={streak})")
+                logger.info(f"Player {uid} (lvl {player.level}): queued {len(monsters)}-monster pack (streak={streak})")
 
         logger.info(f"Monster spawn complete: {total_monsters} monsters for {len(players)} players")
 
@@ -281,44 +282,118 @@ class MonsterEncountersPlugin(GamePlugin):
             return
 
         now = int(time.time())
-        to_remove = []
 
         for uid, monsters in list(self._pending_fights.items()):
             next_time = self._next_fight_time.get(uid, 0)
             if next_time > now:
-                continue
+                continue  # ещё идёт окно реакции / таймаут не наступил
 
             if not monsters:
-                to_remove.append(uid)
+                self._pending_fights.pop(uid, None)
+                self._next_fight_time.pop(uid, None)
                 continue
 
             player = await Player.objects.get_or_none(uid=uid)
-            if not player or not player.online:
-                to_remove.append(uid)
+            if not player or not player.online or is_hunting(player):
+                self._pending_fights.pop(uid, None)
+                self._next_fight_time.pop(uid, None)
                 continue
 
-            if is_hunting(player):
-                to_remove.append(uid)
-                continue
-
-            try:
-                monster = monsters.pop(0)
-                logger.info(f"Processing fight for {uid}: {len(monsters)} monsters remaining")
-                await self._combat_single(bot, player, monster)
-            except Exception as e:
-                logger.error(f"Fight error for {uid}: {e}")
-                to_remove.append(uid)
-                continue
-
-            if monsters:
-                delay = random.randint(cfg.SPAWN_MIN_INTERVAL, cfg.SPAWN_MAX_INTERVAL)
-                self._next_fight_time[uid] = now + delay
-            else:
-                to_remove.append(uid)
-
-        for uid in to_remove:
+            # Таймаут реакции (игрок не выбрал) — дерём всех монстров встречи.
             self._pending_fights.pop(uid, None)
             self._next_fight_time.pop(uid, None)
+            try:
+                await self._run_encounter(bot, player, monsters)
+            except Exception as e:
+                logger.error(f"Encounter error for {uid}: {e}")
+
+    async def _run_encounter(self, bot: Bot = None, player=None, monsters=None, forced_skill_name=None) -> None:
+        """Пробить всех монстров одной встречи последовательно."""
+        import asyncio
+
+        if not bot or not player or not monsters:
+            return
+
+        # Показать состав группы перед боем.
+        if len(monsters) > 1:
+            try:
+                await self._send_pack_preview(bot, player, monsters)
+            except Exception as e:
+                logger.error(f"Pack preview error for {player.uid}: {e}")
+        for i, monster in enumerate(monsters):
+            # Снять гвард-кулдаун с прошлого боя, иначе _combat_single сразу вернёт False.
+            self._encounter_cooldown.delete(player.uid)
+            try:
+                # Выбранный скилл — только на первого монстра (открывающий ход встречи).
+                fs = forced_skill_name if i == 0 else None
+                await self._combat_single(bot, player, monster, forced_skill_name=fs)
+                await asyncio.sleep(0.4)  # не спамить лимиты Telegram
+            except Exception as e:
+                logger.error(f"Combat error for {player.uid} vs {getattr(monster, '_id', '?')}: {e}")
+
+        # Бонус за полный клир группы (N>=2), если игрок дожил.
+        if len(monsters) >= 2 and player.hp > 0:
+            leader_lvl = max(getattr(m, "level", 1) for m in monsters)
+            n = len(monsters)
+            bonus_gold = int(leader_lvl * 2 * (n - 1))
+            bonus_xp = int(leader_lvl * (n - 1))
+            if bonus_gold or bonus_xp:
+                player.gold += bonus_gold
+                player.nextxp = max(player.currentxp + 1, player.nextxp - bonus_xp)
+                try:
+                    await database.execute(
+                        "UPDATE users SET gold = gold + :gold, "
+                        "nextxp = CASE WHEN nextxp - :cut > currentxp + 1 THEN nextxp - :cut ELSE currentxp + 1 END "
+                        "WHERE uid = :uid",
+                        {"gold": bonus_gold, "cut": bonus_xp, "uid": player.uid},
+                    )
+                except Exception as e:
+                    logger.error(f"Pack-clear bonus DB error for {player.uid}: {e}")
+                lang = player.lang or "ru"
+                try:
+                    from bot import send_to_players
+                    if lang != "en":
+                        msg = f"🎉 *Пак отбит!* +{bonus_gold} gold, +{bonus_xp} XP"
+                    else:
+                        msg = f"🎉 *Pack cleared!* +{bonus_gold} gold, +{bonus_xp} XP"
+                    await send_to_players(bot, msg, player_uids=[player.uid])
+                except Exception as e:
+                    logger.error(f"Pack-clear bonus msg error for {player.uid}: {e}")
+
+
+    async def _send_pack_preview(self, bot: Bot = None, player=None, monsters=None) -> None:
+        """Показать состав группы монстров перед боем (лидер → слабый)."""
+        if not bot or not player or not monsters:
+            return
+
+        lang = player.lang or "ru"
+        rank_emoji = {"Common": "⚪", "Uncommon": "🔵", "Rare": "🟣",
+                      "Epic": "🟠", "Legendary": "🟡"}
+
+        lines = []
+        for m in sorted(monsters, key=lambda x: -getattr(x, "level", 0)):
+            rank = getattr(m, "rank", "Common")
+            emoji = rank_emoji.get(rank, "⚪")
+            name = m.get_display_name(lang)
+            vprefix = ""
+            if getattr(m, "_variant", "normal") == "boss":
+                vprefix = "👑 "
+            elif getattr(m, "_variant", "normal") == "elite":
+                vprefix = "⭐ "
+            leader_tag = " — *лидер*" if getattr(m, "_is_leader", False) else ""
+            if lang != "en":
+                lines.append(f"{emoji} {vprefix}{name} (ур. {m.level}){leader_tag}")
+            else:
+                lines.append(f"{emoji} {vprefix}{name} (lvl {m.level}){leader_tag}")
+
+        title = "⚔️ *Группа монстров!*" if lang != "en" else "⚔️ *Monster pack!*"
+        text = "\n".join([title, *lines])
+
+        try:
+            from bot import send_to_players
+            await send_to_players(bot, text, player_uids=[player.uid])
+        except Exception as e:
+            logger.error(f"Failed to send pack preview for {player.uid}: {e}")
 
     async def _get_region_bonus(self, player: Player) -> tuple[float, str]:
         try:
@@ -389,8 +464,11 @@ class MonsterEncountersPlugin(GamePlugin):
             logger.error(f"Loot error: {e}")
             return ""
 
-    def _get_available_player_skills(self, player, cooldowns, current_round):
-        """Активные навыки игрока, доступные в этом раунде."""
+    def _get_available_player_skills(self, player, cooldowns, current_round, ignore_mp: bool = False):
+        """Активные навыки игрока, доступные в этом раунде.
+
+        ignore_mp — для выбора скилла до боя (показываем всё по расе/классу, без проверки маны).
+        """
         import config as cfg
         from game.skills.base import SkillRegistry
         available = []
@@ -409,7 +487,7 @@ class MonsterEncountersPlugin(GamePlugin):
             # Racial skills only available to matching race
             if name in racial_skills and name != player_racial:
                 continue
-            if player.mp < skill.mana_cost:
+            if not ignore_mp and player.mp < skill.mana_cost:
                 continue
             available.append(skill)
         return available
@@ -534,7 +612,7 @@ class MonsterEncountersPlugin(GamePlugin):
 
         return m_dmg, monster_hp, msg
 
-    async def _combat_single(self, bot: Bot, player: Player, monster) -> bool:
+    async def _combat_single(self, bot: Bot, player: Player, monster, forced_skill_name: str | None = None) -> bool:
         uid = player.uid
         if self._encounter_cooldown.get(uid) is not None:
             return False
@@ -689,6 +767,7 @@ class MonsterEncountersPlugin(GamePlugin):
         active_dots: dict[str, dict] = {}
         player_stunned = False
         monster_frozen = False
+        forced_skill_cast_done = False  # выбранный скилл уже потрачен
 
         weapon_item = player.weapon
         weapon_element = ""
@@ -742,8 +821,15 @@ class MonsterEncountersPlugin(GamePlugin):
 
             # Active player skill attempt
             avail_skills = self._get_available_player_skills(player, player_skill_cd, round_num)
-            if avail_skills and random.random() < 0.25:
+            chosen = None
+            if forced_skill_name and not forced_skill_cast_done:
+                for sk in avail_skills:
+                    if sk.name == forced_skill_name:
+                        chosen = sk
+                        break
+            if chosen is None and avail_skills and random.random() < 0.25:
                 chosen = random.choice(avail_skills)
+            if chosen:
                 player.mp -= chosen.mana_cost
                 if chosen.name not in _skill_level_cache:
                     _skill_level_cache[chosen.name] = await self._get_active_skill_level(player, chosen.name)
@@ -759,6 +845,7 @@ class MonsterEncountersPlugin(GamePlugin):
                 r["skill_used"] = chosen.get_display_name(lang)
                 if skill_poison > 0:
                     active_dots["poison"] = {"ticks": 2, "dmg": skill_poison}
+                forced_skill_cast_done = True
 
             # Poison DoT tick
             if active_dots.get("poison") and monster_hp > 0:
