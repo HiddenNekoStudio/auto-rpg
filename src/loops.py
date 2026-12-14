@@ -17,8 +17,8 @@ from bot import send_to_players
 from core.event_bus import emit_global_event
 from core.redis_cache import PlayerState
 from db import Player, database
-from game.challenge import challenge_opp
 from game.events import randomevent
+from services.challenge_service import challenge_opp
 from services.player_tick import PlayerTickService
 from services.tick_scheduler import TickScheduler
 

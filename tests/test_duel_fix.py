@@ -29,22 +29,22 @@ def _make_player(uid, align=0):
 
 
 @pytest.mark.asyncio
-@patch("game.challenge.ctime")
+@patch("services.challenge_service.ctime")  # Фаза 2: код живёт в сервисе
 @patch("game.quests.on_duel_win", new_callable=AsyncMock)
 @patch("plugins.vip_shop.has_prestige_xp_bonus")
 @patch("plugins.vip_shop.has_prestige_gold_bonus")
 @patch("plugins.monsters.MonsterEncountersPlugin._add_active_skill_xp", new_callable=AsyncMock)
 @patch("plugins.monsters.invalidate_dps_cache")
 @patch("game.skills.passives.registry.PassiveSkillRegistry")
-@patch("game.challenge.get_total_dps")
-@patch("game.challenge.random.randint", side_effect=[10, 5, 5])
-@patch("game.challenge.random.random", return_value=0.99)
+@patch("services.challenge_service.get_total_dps")
+@patch("services.challenge_service.random.randint", side_effect=[10, 5, 5])
+@patch("services.challenge_service.random.random", return_value=0.99)
 async def test_duel_winner_gets_gold_and_quest(
     mock_random, mock_randint, mock_dps, mock_registry,
     mock_invalidate, mock_add_skill, mock_prestige_gold, mock_prestige_xp,
     mock_quest_progress, mock_ctime,
 ):
-    from game.challenge import challenge_opp
+    from services.challenge_service import challenge_opp
 
     mock_ctime.side_effect = lambda v, _: str(v)
     mock_prestige_xp.return_value = False
