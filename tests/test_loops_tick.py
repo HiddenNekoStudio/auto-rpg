@@ -5,7 +5,7 @@
 - C2: _TICK_PERSIST_SQL инкрементит в БД, а не пишет снапшот —
       параллельные записи хендлеров (wins/totalxplost/currentxp) не затираются.
 - C2: _GLOBAL_EVENT_SQL пересчитывает nextxp от значения в БД, не из снапшота.
-- C3: _process_player_tick возвращает дельты для атомарного UPDATE.
+- C3: PlayerTickService.process возвращает дельты для атомарного UPDATE.
 
 Работают без ormar: SQL гоняется на временной sqlite через databases,
 процедурная часть — на MagicMock-игроке (venv несовместим с ormar).
@@ -22,6 +22,7 @@ import pytest
 import config as cfg
 import loops
 from db import DatabaseConnection as Database
+from services.player_tick import PlayerTickService
 
 
 def make_player(uid=1001, currentxp=10, level=1, fight_streak=5, hp=50, mp=25):
@@ -65,7 +66,7 @@ def tick_patches():
         return NoopResult()
 
     patches = [
-        patch.object(loops, "get_player_locked_quest", AsyncMock(side_effect=no_locked_quest)),
+        patch("handlers.quests.get_player_locked_quest", AsyncMock(side_effect=no_locked_quest)),
         patch("game.bosses.get_boss_at", AsyncMock(side_effect=no_boss)),
         patch("handlers.quests.check_location_quests", AsyncMock(side_effect=noop)),
         patch("game.quests.on_location_enter", AsyncMock(side_effect=noop)),
@@ -76,7 +77,7 @@ def tick_patches():
         patch("plugins.vip_shop.has_prestige_xp_bonus", lambda p: False),
         patch("game.skills.passives.registry.PassiveSkillRegistry.trigger_on_tick",
               AsyncMock(side_effect=no_passive)),
-        patch.object(loops, "send_to_players", AsyncMock(side_effect=noop)),
+        patch("services.player_tick.send_to_players", AsyncMock(side_effect=noop)),
         patch("loot.get_item", AsyncMock(side_effect=lambda player: ({"rank": "Common"}, "weapon", False))),
         patch("game.autosell.sell_item", AsyncMock(return_value=0)),
         patch("bot.item_string", lambda item, lang: ""),
@@ -93,7 +94,7 @@ async def test_process_player_tick(tick_patches):
     bot = AsyncMock()
 
     p1 = make_player(fight_streak=5)
-    r1 = await loops._process_player_tick(bot, p1, 0)
+    r1 = await PlayerTickService().process(bot, p1, 0)
     assert r1["xp_gain"] == cfg.INTERVAL, r1
     assert r1["hp_regen"] == 1, r1  # max(1, 100 * HP_REGEN_PCT)
     assert r1["mp_regen"] == 1, r1
@@ -102,7 +103,7 @@ async def test_process_player_tick(tick_patches):
     assert r1["currentxp"] == 10 + r1["xp_gain"], r1
 
     p2 = make_player(uid=1002, currentxp=700)
-    r2 = await loops._process_player_tick(bot, p2, 100)
+    r2 = await PlayerTickService().process(bot, p2, 100)
     assert r2["levelup"] == 1, r2
     assert r2["level"] == 2, r2
     assert r2["nextxp"] == cfg.xp_for_level(2), r2
@@ -110,11 +111,11 @@ async def test_process_player_tick(tick_patches):
     assert r2["decay"] == 0, r2  # тик 100: (100//5) % (300//5) != 0
 
     p3 = make_player(uid=1003, fight_streak=0)
-    r3 = await loops._process_player_tick(bot, p3, 0)
+    r3 = await PlayerTickService().process(bot, p3, 0)
     assert r3["decay"] == 0, r3
 
     p4 = make_player(uid=1004, hp=100)
-    r4 = await loops._process_player_tick(bot, p4, 0)
+    r4 = await PlayerTickService().process(bot, p4, 0)
     assert p4.hp == 100, p4.hp
     assert r4["hp_regen"] == 1, r4
 
