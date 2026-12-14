@@ -1,5 +1,8 @@
 """
-Регрессионные тесты тика охоты (src/game/hunting.py).
+Регрессионные тесты тика охоты (services/hunting_service.py; game/hunting.py — фасад).
+
+Важно: код теперь живёт в services.hunting_service, поэтому патчим именно его
+(__getattr__-фасад на game.hunting не видит моки, поставленные на него).
 
 Покрывают исправление инвертированной ветки try/else в process_hunting_tick:
 до фикса победа (player_won=True) + успешный on_monster_defeated попадала
@@ -21,7 +24,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from game import hunting
+from services import hunting_service as hunting  # Фаза 2: код живёт в сервисе
 
 
 def make_hunter(mode="epic", uid=9001):
@@ -199,7 +202,7 @@ def _monster(hp: int, dps: int, **kw):
 @pytest.mark.asyncio
 async def test_draw_on_round_cap_no_penalty():
     """Лимит раундов при живых обоих — ничья: без штрафа и смерти."""
-    from game.hunting import auto_resolve_hunt_battle
+    from services.hunting_service import auto_resolve_hunt_battle
     player = make_hunter(mode="epic", uid=9201)
     player.mp = 0  # без скиллов — чистый DPS-бой
     monster = _monster(hp=1_000_000, dps=10)  # босс переживёт 20 раундов
@@ -237,7 +240,7 @@ async def test_round_cap_no_longer_phantom_death():
 @pytest.mark.asyncio
 async def test_damage_cap_removed_fast_kill():
     """Без капа max_hp//3 сильный билд убивает монстра за <=3 раунда."""
-    from game.hunting import auto_resolve_hunt_battle
+    from services.hunting_service import auto_resolve_hunt_battle
     player = make_hunter(mode="epic", uid=9203)
     player.mp = 0  # без скиллов
     player.get_dps = MagicMock(return_value=600)  # p_dmg ~ 300/раунд
