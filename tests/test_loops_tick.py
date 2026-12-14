@@ -69,7 +69,7 @@ def tick_patches():
         patch("handlers.quests.get_player_locked_quest", AsyncMock(side_effect=no_locked_quest)),
         patch("game.bosses.get_boss_at", AsyncMock(side_effect=no_boss)),
         patch("handlers.quests.check_location_quests", AsyncMock(side_effect=noop)),
-        patch("game.quests.on_location_enter", AsyncMock(side_effect=noop)),
+        patch("services.quest_service.on_location_enter", AsyncMock(side_effect=noop)),
         patch("data.locations.find_location", lambda x, y: None),
         patch("plugins.vip_shop.get_speed_multiplier", lambda p: 1.0),
         patch("game.races.get_race_xp_mult", lambda r: 1.0),

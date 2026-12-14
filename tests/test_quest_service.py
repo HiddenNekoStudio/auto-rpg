@@ -106,9 +106,9 @@ async def test_cache_load_once_across_events():
 # ────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-@patch("game.quests.complete_quest", new_callable=AsyncMock)
-@patch("game.quests.fail_quest", new_callable=AsyncMock)
-@patch("game.quests.send_quest_progress_notification", new_callable=AsyncMock)
+@patch("services.quest_service.complete_quest", new_callable=AsyncMock)
+@patch("services.quest_service.fail_quest", new_callable=AsyncMock)
+@patch("services.quest_service.send_quest_progress_notification", new_callable=AsyncMock)
 async def test_category_isolation(mock_notify, mock_fail, mock_complete):
 
     uid = 7010
@@ -141,9 +141,9 @@ async def test_category_isolation(mock_notify, mock_fail, mock_complete):
 # ────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-@patch("game.quests.complete_quest", new_callable=AsyncMock)
-@patch("game.quests.fail_quest", new_callable=AsyncMock)
-@patch("game.quests.send_quest_progress_notification", new_callable=AsyncMock)
+@patch("services.quest_service.complete_quest", new_callable=AsyncMock)
+@patch("services.quest_service.fail_quest", new_callable=AsyncMock)
+@patch("services.quest_service.send_quest_progress_notification", new_callable=AsyncMock)
 async def test_atomic_claim_and_cap(mock_notify, mock_fail, mock_complete):
 
     uid = 7020

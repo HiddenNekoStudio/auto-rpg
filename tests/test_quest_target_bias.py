@@ -32,12 +32,12 @@ def _quest(**kw):
 async def _run(quest, target_id):
     chain = MagicMock()
     chain.all = AsyncMock(return_value=[quest])
-    with patch("game.quests.PlayerQuest") as pq, \
-         patch("game.quests.is_expired", return_value=False), \
-         patch("game.quests.send_quest_progress_notification", new=AsyncMock()), \
-         patch("game.quests.complete_quest", new=AsyncMock()), \
-         patch("game.quests.database.execute", new_callable=AsyncMock), \
-         patch("game.quests.database.fetch_one", new_callable=AsyncMock, return_value=None):
+    with patch("services.quest_service.PlayerQuest") as pq, \
+         patch("services.quest_service.is_expired", return_value=False), \
+         patch("services.quest_service.send_quest_progress_notification", new=AsyncMock()), \
+         patch("services.quest_service.complete_quest", new=AsyncMock()), \
+         patch("services.quest_service.database.execute", new_callable=AsyncMock), \
+         patch("services.quest_service.database.fetch_one", new_callable=AsyncMock, return_value=None):
         pq.objects.filter.return_value = chain
         await check_quest_progress(MagicMock(uid=1), "monster_defeated", {"target_id": target_id})
 
