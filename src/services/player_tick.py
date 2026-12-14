@@ -53,8 +53,8 @@ class PlayerTickService:
 
         if old_x != player.x or old_y != player.y:
             from data.locations import find_location
-            from game.quests import on_location_enter
             from handlers.quests import check_location_quests
+            from services.quest_service import on_location_enter
 
             await check_location_quests(bot, player)
 
