@@ -41,8 +41,8 @@ def _mock_models(mock_models, mock_equipped, mocks):
 
 
 @pytest.mark.asyncio
-@patch("game.pets.get_pet_config")
-@patch("game.pets.get_equipped")
+@patch("services.pet_service.get_pet_config")
+@patch("services.pet_service.get_equipped")
 @patch("db.ClanBossHit")
 @patch("db.ArenaRun")
 @patch("db.DungeonRun")
@@ -95,8 +95,8 @@ async def test_stats_new_sections(mock_pp, mock_pq, mock_dg, mock_ar, mock_cb, m
 
 
 @pytest.mark.asyncio
-@patch("game.pets.get_pet_config")
-@patch("game.pets.get_equipped")
+@patch("services.pet_service.get_pet_config")
+@patch("services.pet_service.get_equipped")
 @patch("db.ClanBossHit")
 @patch("db.ArenaRun")
 @patch("db.DungeonRun")
@@ -121,8 +121,8 @@ async def test_stats_empty_data(mock_pp, mock_pq, mock_dg, mock_ar, mock_cb, moc
 
 
 @pytest.mark.asyncio
-@patch("game.pets.get_pet_config")
-@patch("game.pets.get_equipped")
+@patch("services.pet_service.get_pet_config")
+@patch("services.pet_service.get_equipped")
 @patch("db.ClanBossHit")
 @patch("db.ArenaRun")
 @patch("db.DungeonRun")

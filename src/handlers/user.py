@@ -424,8 +424,8 @@ async def _profile_text_async(player) -> str:
     lines.append(f"🛡️ Def: {defense}  ⚔️ DPS: {dps}  🛡️ DR: {dr_pct}%")
 
     # ── Equipped pet ──
-    from game.pets import _level_mult, get_equipped, get_pet_config
     from handlers.pets import _bonus_text
+    from services.pet_service import _level_mult, get_equipped, get_pet_config
     pet = await get_equipped(player.uid)
     if pet:
         conf = get_pet_config(pet.pet_id) or {}
@@ -688,7 +688,7 @@ async def _stats_text_async(player) -> str:
 
     # ── Pets ──
     from db import ArenaRun, ClanBossHit, DungeonRun, PlayerPet
-    from game.pets import get_equipped, get_pet_config
+    from services.pet_service import get_equipped, get_pet_config
     owned_pets = await PlayerPet.objects.filter(player_uid=player.uid).count()
     lines.append(t(lang, "stats_pets_total", count=owned_pets))
 
