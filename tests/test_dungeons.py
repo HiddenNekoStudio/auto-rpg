@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 import config as cfg
-from game.dungeons import _room_monster, get_dungeon, load_dungeons
+from services.dungeon_service import _room_monster, get_dungeon, load_dungeons
 
 
 def _fake_player(**kw):
@@ -56,12 +56,12 @@ def test_load_dungeons():
 
 @pytest.mark.asyncio
 @patch("game.activity.claim_activity")
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.DungeonRun")
 async def test_start_run(mock_run, mock_claim):
     mock_claim.return_value = True  # эксклюзивность: заявка принята
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
     mock_run.objects.create = AsyncMock()
-    from game.dungeons import start_run
+    from services.dungeon_service import start_run
     p = _fake_player(level=20)
     ok, name = await start_run(p, "crypt")
     assert ok and name == "Забытый склеп"
@@ -73,12 +73,12 @@ async def test_start_run(mock_run, mock_claim):
 @pytest.mark.asyncio
 @patch("game.activity.release_activity", new_callable=AsyncMock)
 @patch("game.activity.claim_activity", new_callable=AsyncMock, return_value=True)
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.DungeonRun")
 async def test_start_run_releases_activity_when_creation_fails(mock_run, _claim, mock_release):
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
     mock_run.objects.create = AsyncMock(side_effect=RuntimeError("database failure"))
 
-    from game.dungeons import start_run
+    from services.dungeon_service import start_run
 
     ok, reason = await start_run(_fake_player(level=20), "crypt")
     assert (ok, reason) == (False, "error")
@@ -86,26 +86,26 @@ async def test_start_run_releases_activity_when_creation_fails(mock_run, _claim,
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.DungeonRun")
 async def test_start_run_low_level(mock_run):
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=None)
-    from game.dungeons import start_run
+    from services.dungeon_service import start_run
     p = _fake_player(level=2)
     ok, name = await start_run(p, "crypt")
     assert ok is False and name == "level"
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.DungeonRun")
 async def test_start_run_already_active(mock_run):
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=_fake_run())
-    from game.dungeons import start_run
+    from services.dungeon_service import start_run
     p = _fake_player(level=20)
     ok, name = await start_run(p, "crypt")
     assert ok is False and name == "already"
 
 
-@patch("game.dungeons.generate_hunt_monster")
+@patch("services.dungeon_service.generate_hunt_monster")
 def test_room_monster_scales(mock_gen):
     def _monster(player, mode, wave_bonus=0):
         return {"name": "X", "name_en": "X", "level": 5, "max_hp": 1000, "dps": 100}
@@ -122,11 +122,11 @@ def test_room_monster_scales(mock_gen):
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.auto_resolve_hunt_battle")
-@patch("game.dungeons.Player")
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.auto_resolve_hunt_battle")
+@patch("services.dungeon_service.Player")
+@patch("services.dungeon_service.DungeonRun")
 async def test_process_tick_wins_room(mock_run, mock_player, mock_battle):
-    from game.dungeons import process_dungeon_tick
+    from services.dungeon_service import process_dungeon_tick
     run = _fake_run(floor=1, last_tick_at=0)
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=run)
     mock_battle.return_value = {"player_won": True, "hp_left": 900, "mp_left": 400}
@@ -139,12 +139,12 @@ async def test_process_tick_wins_room(mock_run, mock_player, mock_battle):
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.auto_resolve_hunt_battle")
-@patch("game.dungeons._notify", new_callable=AsyncMock)
-@patch("game.dungeons.Player")
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.auto_resolve_hunt_battle")
+@patch("services.dungeon_service._notify", new_callable=AsyncMock)
+@patch("services.dungeon_service.Player")
+@patch("services.dungeon_service.DungeonRun")
 async def test_process_tick_wins_boss_floor(mock_run, mock_player, mock_notify, mock_battle):
-    from game.dungeons import process_dungeon_tick
+    from services.dungeon_service import process_dungeon_tick
     run = _fake_run(floor=5, last_tick_at=0)
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=run)
     mock_battle.return_value = {"player_won": True, "hp_left": 900, "mp_left": 400}
@@ -157,12 +157,12 @@ async def test_process_tick_wins_boss_floor(mock_run, mock_player, mock_notify, 
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.auto_resolve_hunt_battle")
-@patch("game.dungeons._notify", new_callable=AsyncMock)
-@patch("game.dungeons.Player")
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.auto_resolve_hunt_battle")
+@patch("services.dungeon_service._notify", new_callable=AsyncMock)
+@patch("services.dungeon_service.Player")
+@patch("services.dungeon_service.DungeonRun")
 async def test_process_tick_loses(mock_run, mock_player, mock_notify, mock_battle):
-    from game.dungeons import process_dungeon_tick
+    from services.dungeon_service import process_dungeon_tick
     run = _fake_run(floor=1, last_tick_at=0)
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=run)
     mock_battle.return_value = {"player_won": False, "hp_left": 0, "mp_left": 0}
@@ -173,11 +173,11 @@ async def test_process_tick_loses(mock_run, mock_player, mock_notify, mock_battl
 
 
 @pytest.mark.asyncio
-@patch("game.dungeons.DungeonRun")
+@patch("services.dungeon_service.DungeonRun")
 async def test_process_tick_skips_if_soon(mock_run):
     import time
 
-    from game.dungeons import process_dungeon_tick
+    from services.dungeon_service import process_dungeon_tick
     run = _fake_run(floor=1, last_tick_at=int(time.time()))
     mock_run.objects.filter.return_value.get_or_none = AsyncMock(return_value=run)
     player = _fake_player()
