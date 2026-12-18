@@ -212,3 +212,5 @@ async def get_socket_bonuses(owner) -> dict:
 async def add_gem_to_inventory(player_uid: int, gem_id: str) -> None:
     from db import PlayerGem
     await PlayerGem.objects.create(player_uid=player_uid, gem_id=gem_id)
+    from services.community_features import audit
+    await audit(0, player_uid, "gem_gained", {"gem_id": gem_id, "source": "inventory"})

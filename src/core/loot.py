@@ -401,6 +401,8 @@ async def maybe_drop_gem(player_uid: int) -> str | None:
     if not gem_id:
         return None
     await PlayerGem.objects.create(player_uid=player_uid, gem_id=gem_id)
+    from services.community_features import audit
+    await audit(0, player_uid, "gem_gained", {"gem_id": gem_id, "source": "drop"})
     return gem_id
 
 
