@@ -12,6 +12,9 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/hiddennekostudio/auto-rpg
+  VPN_MONITOR_IMAGE: ghcr.io/hiddennekostudio/auto-rpg-vpn-monitor
+  MONITOR_IMAGE: ghcr.io/hiddennekostudio/auto-rpg-monitor
+  COMPOSE_UPDATER_IMAGE: ghcr.io/hiddennekostudio/auto-rpg-compose-updater
 
 jobs:
   publish:
@@ -38,3 +41,30 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Build and publish VPN monitor
+        uses: docker/build-push-action@v6
+        with:
+          context: ./vpn_monitor
+          push: true
+          tags: |
+            ${{ env.VPN_MONITOR_IMAGE }}:latest
+            ${{ env.VPN_MONITOR_IMAGE }}:${{ github.sha }}
+
+      - name: Build and publish dashboard and Docker API proxy
+        uses: docker/build-push-action@v6
+        with:
+          context: ./monitor
+          push: true
+          tags: |
+            ${{ env.MONITOR_IMAGE }}:latest
+            ${{ env.MONITOR_IMAGE }}:${{ github.sha }}
+
+      - name: Build and publish Compose updater
+        uses: docker/build-push-action@v6
+        with:
+          context: ./compose_updater
+          push: true
+          tags: |
+            ${{ env.COMPOSE_UPDATER_IMAGE }}:latest
+            ${{ env.COMPOSE_UPDATER_IMAGE }}:${{ github.sha }}

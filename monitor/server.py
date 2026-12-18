@@ -7,6 +7,8 @@ import json
 import logging
 import os
 import time
+from pathlib import Path
+from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -45,7 +47,7 @@ async def proxy_players(request):
     search = request.query.get("search", "")
     url = f"{API_URL}/api/players"
     if search:
-        url += f"?search={search}"
+        url += "?" + urlencode({"search": search})
     status, data = await _fetch_json(url)
     return web.json_response(data, status=status)
 
@@ -60,6 +62,11 @@ async def proxy_player_detail(request):
 
 async def proxy_clan_bosses(request):
     status, data = await _fetch_json(f"{API_URL}/api/clan_bosses")
+    return web.json_response(data, status=status)
+
+
+async def proxy_raid_boss(request):
+    status, data = await _fetch_json(f"{API_URL}/api/raid_boss")
     return web.json_response(data, status=status)
 
 
@@ -131,7 +138,11 @@ async def handle_status(request):
     """Composite status: bot (from upstream) + containers (from Docker socket)."""
     bot_status, bot_data = await _fetch_json(f"{API_URL}/api/bot")
     if bot_status != 200:
-        bot_data = {"status": "unreachable", "alive": False, "db_connected": False}
+        detail = bot_data.get("error") if isinstance(bot_data, dict) else None
+        bot_data = {
+            "status": "unreachable", "alive": False, "db_connected": False,
+            "error": detail or f"Bot API returned HTTP {bot_status}",
+        }
 
     containers = await asyncio.get_event_loop().run_in_executor(
         None, _query_docker_containers
@@ -151,6 +162,7 @@ async def handle_api_root(request):
             "/api/players": "Player list (?search=name)",
             "/api/players/{uid}": "Player detail",
             "/api/clan_bosses": "Active clan bosses",
+            "/api/raid_boss": "Active world raid boss",
             "/api/arena/top": "Arena leaderboard by best wave",
         }
     })
@@ -164,8 +176,9 @@ def main():
     app.router.add_get("/api/players", proxy_players)
     app.router.add_get("/api/players/{uid}", proxy_player_detail)
     app.router.add_get("/api/clan_bosses", proxy_clan_bosses)
+    app.router.add_get("/api/raid_boss", proxy_raid_boss)
     app.router.add_get("/api/arena/top", proxy_arena_top)
-    app.router.add_static("/", path="./static", show_index=True)
+    app.router.add_static("/", path=str(Path(__file__).parent / "static"), show_index=True)
 
     port = int(os.getenv("PORT", "8082"))
     web.run_app(app, host="0.0.0.0", port=port)

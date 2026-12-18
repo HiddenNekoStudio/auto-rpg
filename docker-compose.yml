@@ -102,6 +102,7 @@ services:
         max-file: "3"
 
   monitor:
+    image: "${MONITOR_IMAGE:-ghcr.io/hiddennekostudio/auto-rpg-monitor:latest}"
     build: ./monitor
     container_name: tg_autorpg_monitor
     restart: unless-stopped
@@ -131,6 +132,7 @@ services:
     cpus: 0.3
 
   docker_api_proxy:
+    image: "${MONITOR_IMAGE:-ghcr.io/hiddennekostudio/auto-rpg-monitor:latest}"
     build: ./monitor
     command: ["python3", "docker_proxy.py"]
     restart: unless-stopped
@@ -148,6 +150,7 @@ services:
 
   vpn_monitor:
     profiles: [vpn]
+    image: "${VPN_MONITOR_IMAGE:-ghcr.io/hiddennekostudio/auto-rpg-vpn-monitor:latest}"
     build: ./vpn_monitor
     container_name: vpn_monitor
     restart: unless-stopped
@@ -180,6 +183,7 @@ services:
     cpus: 0.2
 
   compose_updater:
+    image: "${COMPOSE_UPDATER_IMAGE:-ghcr.io/hiddennekostudio/auto-rpg-compose-updater:latest}"
     build: ./compose_updater
     container_name: tg_autorpg_compose_updater
     restart: unless-stopped
@@ -196,6 +200,7 @@ services:
     environment:
       - PROJECT_DIR=${PROJECT_DIR:-${PWD}}
       - UPDATE_INTERVAL=${UPDATE_INTERVAL:-${WATCHTOWER_POLL_INTERVAL:-300}}
+      - VPN_ENABLED=${VPN_ENABLED:-}
       - DOCKER_AUTH_CONFIG_DIR=${DOCKER_AUTH_CONFIG_DIR:-${WATCHTOWER_DOCKER_CONFIG:-${HOME}/.docker}}
       - DOCKER_CONFIG=/docker-config
     command:
@@ -204,10 +209,22 @@ services:
       - |
         while true; do
           echo "Checking GHCR image for autorpg updates..."
-          if docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" pull autorpg; then
-            docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" up -d --no-deps autorpg || echo "Compose update failed; will retry later."
+          if docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" pull autorpg monitor docker_api_proxy; then
+            docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" up -d --no-deps autorpg monitor docker_api_proxy || echo "Project service update failed; will retry later."
           else
-            echo "Image pull failed; will retry later."
+            echo "Project image pull failed; will retry later."
+          fi
+          if [ -n "$$VPN_ENABLED" ]; then
+            if docker compose --profile vpn --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" pull vpn_monitor; then
+              docker compose --profile vpn --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" up -d --no-deps vpn_monitor || echo "VPN monitor update failed; will retry later."
+            else
+              echo "VPN monitor image pull failed; will retry later."
+            fi
+          fi
+          if docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" pull compose_updater; then
+            docker compose --project-directory "$$PROJECT_DIR" -f "$$PROJECT_DIR/docker-compose.yml" up -d --no-deps compose_updater || echo "Updater image update failed; will retry later."
+          else
+            echo "Updater image pull failed; will retry later."
           fi
           sleep "$$UPDATE_INTERVAL"
         done
