@@ -1,0 +1,15 @@
+src/plugins/monsters.py:99:    from game.factories import MonsterFactory
+src/plugins/monsters.py:101:    data = next((m for m in MonsterFactory.get_config()._data if m.get("id") == monster_id), None)
+src/plugins/monsters.py:111:    return MonsterFactory.create(monster_id, player_level)
+src/plugins/monsters.py:231:                from game.factories import MonsterFactory
+src/plugins/monsters.py:244:                    monster = MonsterFactory.create_random(
+src/data/quests.py:39:    from game.factories import MonsterFactory
+src/data/quests.py:48:        m["id"] for m in MonsterFactory.get_config()._data
+src/data/quests.py:56:    from game.factories import MonsterFactory
+src/data/quests.py:58:    for m in MonsterFactory.get_config()._data:
+src/handlers/codex.py:64:    from game.factories import MonsterFactory
+src/handlers/codex.py:67:        for m in MonsterFactory.get_config()._data
+src/handlers/admin.py:1035:    from game.factories import create_encounter
+src/handlers/admin.py:1036:    monster, xp = create_encounter(player.level)
+src/services/quest_service.py:67:    from game.factories import MonsterFactory
+src/services/quest_service.py:69:    monsters = MonsterFactory.get_config()._data

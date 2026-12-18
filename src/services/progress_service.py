@@ -114,7 +114,7 @@ class ProgressService:
             logging.exception("prime stats error uid=%s", player.uid)
 
         try:
-            from game.spellbook import learn_on_levelup, spell_name
+            from core.spellbook import learn_on_levelup, spell_name
             spell = await learn_on_levelup(player)
             if spell:
                 label = "New spell" if lang == "en" else "Новое заклинание"

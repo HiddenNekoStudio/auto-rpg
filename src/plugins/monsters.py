@@ -96,7 +96,7 @@ PACK_TIERS = [
 def _create_quest_target(monster_id: str, player_level: int, allowed_types,
                          max_rank: str, min_rank: str | None):
     """Монстр-цель квеста, если он подходит биому и рангу; иначе None."""
-    from game.factories import MonsterFactory
+    from core.factories import MonsterFactory
 
     data = next((m for m in MonsterFactory.get_config()._data if m.get("id") == monster_id), None)
     if data is None:
@@ -228,7 +228,7 @@ class MonsterEncountersPlugin(GamePlugin):
                 quest_target_type = None
 
             for i in range(count):
-                from game.factories import MonsterFactory
+                from core.factories import MonsterFactory
                 off, steps = PACK_TIERS[i]
                 lvl = max(1, player.level + off)
                 # ранг лидера = cap; у слабых — на `steps` ступеней ниже (не ниже Common)
@@ -657,7 +657,7 @@ class MonsterEncountersPlugin(GamePlugin):
         monster_level = max(1, monster.level)
 
         # PQ3: уровневый префикс по разнице уровней + именные элитки 1/25
-        from game.monster_prefixes import generate_named_monster, is_named_elite, level_prefix
+        from core.monster_prefixes import generate_named_monster, is_named_elite, level_prefix
         base_display = monster.get_display_name(lang)
         is_named = is_named_elite()
         if is_named:

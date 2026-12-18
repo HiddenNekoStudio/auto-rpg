@@ -1032,7 +1032,7 @@ async def cmd_admin_spawn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not player.online:
         await update.message.reply_text("Игрок не онлайн.")
         return
-    from game.factories import create_encounter
+    from core.factories import create_encounter
     monster, xp = create_encounter(player.level)
     answer = (
         f"🧟 *{monster.name}* атакует!\n"

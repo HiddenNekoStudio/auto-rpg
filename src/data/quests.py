@@ -36,7 +36,7 @@ _RANK_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 def pick_kill_target(player_level: int) -> str | None:
     """id вида монстра для квеста: ранг не выше потолка уровня игрока."""
     import config as cfg
-    from game.factories import MonsterFactory
+    from core.factories import MonsterFactory
 
     rank_cap = "Legendary"
     for level, rcap in cfg.LEVEL_RANK_CAP:
@@ -53,7 +53,7 @@ def pick_kill_target(player_level: int) -> str | None:
 
 def monster_label(monster_id: str, lang: str) -> str:
     """Локализованное имя вида по id (или сам id, если не найден)."""
-    from game.factories import MonsterFactory
+    from core.factories import MonsterFactory
 
     for m in MonsterFactory.get_config()._data:
         if m["id"] == monster_id:

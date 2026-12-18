@@ -4,7 +4,7 @@ test_spellbook.py — книга заклинаний: чистая коллек
 import random
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from game.spellbook import (
+from core.spellbook import (
     SPELL_LEARN_CHANCE,
     SPELLS,
     learn_on_levelup,
