@@ -430,14 +430,21 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
         prestige_mult = get_prestige_gold_multiplier(player)
         gold = int(gold * prestige_mult)
     
+    tokens = getattr(quest, "bonus_tokens", 0) or 0
+    from services.economy import credit_player_once
+    credited = await credit_player_once(
+        player.uid, {"totalxp": xp, "gold": gold, "tokens": tokens, "totalquests": 1},
+        "quest_reward", f"quest:{quest.quest_key or quest.id}")
+    if not credited:
+        quest.status = "completed"
+        quest.completed_at = int(time.time())
+        await quest.update()
+        return
     player.totalxp += xp
     player.gold += gold
     player.totalquests += 1
-    tokens = getattr(quest, "bonus_tokens", 0) or 0
     if tokens:
         player.tokens = (player.tokens or 0) + tokens
-    from services.economy import credit_player
-    await credit_player(player.uid, {"totalxp": xp, "gold": gold, "tokens": tokens, "totalquests": 1}, "quest_reward")
     
     quest.status = "completed"
     quest.completed_at = int(time.time())

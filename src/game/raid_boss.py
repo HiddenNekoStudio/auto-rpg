@@ -62,30 +62,38 @@ async def contribute(boss: RaidBoss, now: int) -> None:
 
 async def award(bot, boss: RaidBoss) -> None:
     """Раздать награды вкладчикам."""
-    boss.status = "defeated"
-    await boss.update(_columns=["status"])
+    processed_at = await database.fetch_val(
+        "SELECT rewards_processed_at FROM raid_bosses WHERE id=:id", {"id": boss.id})
+    if processed_at:
+        return
+    if boss.status == "active":
+        await database.execute("UPDATE raid_bosses SET status='defeated' WHERE id=:id AND status='active'",
+                               {"id": boss.id})
+        boss.status = "defeated"
+    if boss.status != "defeated":
+        return
     hits = await RaidBossHit.objects.filter(
         raid_boss_id=boss.id, damage__gt=0
     ).all()
     total = sum(h.damage for h in hits) or 1
-    uids = []
+    rewarded = []
+    from services.economy import credit_player_once
     for h in hits:
-        player = await Player.objects.get_or_none(uid=h.player_uid)
-        if not player:
-            continue
         gold = cfg.RAID_BOSS_KILL_GOLD_BASE + int(cfg.RAID_BOSS_KILL_GOLD * h.damage / total)
-        player.tokens = (player.tokens or 0) + cfg.RAID_BOSS_KILL_TOKENS
-        player.gold += gold
-        await database.execute(
-            "UPDATE users SET tokens = tokens + :tok, gold = gold + :gold WHERE uid = :uid",
-            {"tok": cfg.RAID_BOSS_KILL_TOKENS, "gold": gold, "uid": player.uid},
-        )
-        uids.append(player.uid)
+        try:
+            credited = await credit_player_once(
+                h.player_uid, {"tokens": cfg.RAID_BOSS_KILL_TOKENS, "gold": gold},
+                "raid_boss_reward", f"raid-boss:{boss.id}:{h.player_uid}")
+        except ValueError:
+            logging.exception("Could not apply raid reward to uid=%s boss=%s", h.player_uid, boss.id)
+            continue
+        if credited:
+            rewarded.append((h.player_uid, gold))
 
-    if uids and bot:
+    if rewarded and bot:
         from bot import send_to_players
         try:
-            for uid in uids:
+            for uid, gold in rewarded:
                 p = await Player.objects.get_or_none(uid=uid)
                 lang = (p.lang or "ru") if p else "ru"
                 if lang == "en":
@@ -103,6 +111,8 @@ async def award(bot, boss: RaidBoss) -> None:
                 await send_to_players(bot, text, player_uids=[uid], parse_mode="HTML")
         except Exception as e:
             logging.error("Raid boss award notify error: %s", e)
+    await database.execute("UPDATE raid_bosses SET rewards_processed_at=:now WHERE id=:id AND rewards_processed_at=0",
+                           {"now": int(time.time()), "id": boss.id})
 
 
 async def tick(bot=None) -> int:
@@ -110,17 +120,33 @@ async def tick(bot=None) -> int:
     boss = await RaidBoss.objects.filter(status="active").get_or_none()
     now = int(time.time())
     if not boss:
+        pending = await database.fetch_one(
+            "SELECT id FROM raid_bosses WHERE status='defeated' AND rewards_processed_at=0 ORDER BY id DESC LIMIT 1")
+        if pending:
+            pending_boss = await RaidBoss.objects.get_or_none(id=pending["id"])
+            if pending_boss:
+                await award(bot, pending_boss)
+            return 0
         last = await RaidBoss.objects.order_by("-id").get_or_none()
         if last and now - last.spawned_at < cfg.RAID_BOSS_SPAWN_INTERVAL:
             return 0
         spawned = await spawn()
         if spawned:
             logging.info("Raid boss spawned: %s lvl %s", spawned.name, spawned.level)
+            if bot:
+                from bot import send_to_players
+                await send_to_players(
+                    bot, f"🌍 <b>Появился мировой рейд-босс!</b>\n{spawned.name} · уровень {spawned.level}\n"
+                         "Участвуйте в рейде — награды получат все внесшие вклад.", parse_mode="HTML")
         return 0
     try:
         if now >= boss.despawn_at:
             boss.status = "despawned"
             await boss.update(_columns=["status"])
+            if bot:
+                from bot import send_to_players
+                await send_to_players(bot, f"⏳ Рейд-босс {boss.name} исчез. Новый рейд появится по расписанию.",
+                                      parse_mode="HTML")
             return 1
         await contribute(boss, now)
         if boss.hp <= 0:

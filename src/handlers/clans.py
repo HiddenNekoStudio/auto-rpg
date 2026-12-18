@@ -360,7 +360,10 @@ async def _kick(update, player, lang: str, target_uid: int) -> None:
     if target.role == "leader" or (target.role == "officer" and member.role != "leader"):
         await safe_edit(update.callback_query, t(lang, "clan_no_rights"))
         return
+    target_role = target.role
     await target.delete()
+    from services.community_features import audit
+    await audit(player.uid, target_uid, "clan_member_kicked", {"clan_id": clan.id, "role": target_role})
     await safe_edit(update.callback_query, t(lang, "clan_kicked"))
 
 
@@ -375,6 +378,8 @@ async def _promote(update, player, lang: str, target_uid: int, role: str) -> Non
         return
     target.role = role
     await target.update(_columns=["role"])
+    from services.community_features import audit
+    await audit(player.uid, target_uid, "clan_role_changed", {"clan_id": clan.id, "role": role})
     await safe_edit(update.callback_query, t(lang, "clan_role_changed", role=role))
 
 
@@ -393,6 +398,8 @@ async def _transfer(update, player, lang: str, target_uid: int) -> None:
     clan.leader_uid = target_uid
     clan.updated_at = int(time.time())
     await clan.update(_columns=["leader_uid", "updated_at"])
+    from services.community_features import audit
+    await audit(player.uid, target_uid, "clan_leadership_transferred", {"clan_id": clan.id})
     await safe_edit(update.callback_query, t(lang, "clan_transferred"))
 
 

@@ -635,6 +635,7 @@ class ClanBoss(ormar.Model):
     spawned_at: int = ormar.Integer(default=0)
     despawn_at: int = ormar.Integer(default=0)
     status: str = ormar.String(max_length=20, default="active")  # active | defeated | despawned
+    rewards_processed_at: int = ormar.BigInteger(default=0)
 
 
 class ClanBossHit(ormar.Model):

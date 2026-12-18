@@ -110,17 +110,14 @@ async def _claim(player, lang: str) -> tuple[str, bool]:
     if clan_bonus:
         bonus += clan_bonus
 
+    day_start = (now // DAY_SECONDS) * DAY_SECONDS
+    from services.economy import claim_daily_tokens
+    res = await claim_daily_tokens(player.uid, streak, day_start, now, reward + bonus)
+    if not res:
+        return t(lang, "daily_already_msg"), False
     player.daily_streak = streak
     player.last_daily_claim = now
     player.tokens = (player.tokens or 0) + reward + bonus
-    day_start = (now // DAY_SECONDS) * DAY_SECONDS
-    res = await database.fetch_val(
-        "UPDATE users SET daily_streak = :s, last_daily_claim = :now, tokens = tokens + :t "
-        "WHERE uid = :uid AND last_daily_claim < :day_start RETURNING 1",
-        {"s": streak, "now": now, "t": reward + bonus, "uid": player.uid, "day_start": day_start},
-    )
-    if not res:
-        return t(lang, "daily_already_msg"), False
 
     msg = t(lang, "daily_claimed", reward=reward, streak=streak)
     if bonus:
