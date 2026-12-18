@@ -21,6 +21,9 @@ import config as cfg
 from services import ctime, format_short, item_string  # noqa: F401
 
 logger = logging.getLogger(__name__)
+# httpx logs full request URLs at INFO; Telegram Bot API URLs include the bot
+# token. Keep those credentials out of Docker logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 # Глобальный экземпляр бота (доступен после старта)
 _bot_instance: Bot | None = None
