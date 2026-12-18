@@ -4,6 +4,7 @@ test_quest_target_bias.py — квесты на конкретный вид мо
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import config as cfg
+from core.factories import MonsterFactory
 from data.quests import (
     _RANK_ORDER,
     generate_quest,
@@ -11,7 +12,6 @@ from data.quests import (
     monster_label,
     pick_kill_target,
 )
-from core.factories import MonsterFactory
 from game.quests import check_quest_progress
 from plugins.monsters import _create_quest_target
 

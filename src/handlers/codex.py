@@ -107,8 +107,8 @@ async def nemesis_text(player, lang: str) -> str:
 
 
 def spellbook_text(player, lang: str) -> str:
-    from game.acts import act_for_level, act_name
     from core.spellbook import SPELLS, learned_ids, spell_name
+    from game.acts import act_for_level, act_name
 
     known = set(learned_ids(player.achievement_progress))
     act = act_for_level(player.level)
