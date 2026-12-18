@@ -44,7 +44,7 @@ def progress_patches():
         patch("bot.ctime", lambda xp, lang: "1h"),
         patch("game.acts.check_act_progress", AsyncMock(return_value=[])),
         patch("game.stats.grant_level_point", AsyncMock(return_value="strength")),
-        patch("game.spellbook.learn_on_levelup", AsyncMock(return_value=None)),
+        patch("core.spellbook.learn_on_levelup", AsyncMock(return_value=None)),
     ]
     for p in patches:
         p.start()
@@ -113,7 +113,7 @@ async def test_spell_section_appended(progress_patches):
     async def learn(player):
         return MagicMock(name="spell")
 
-    patch("game.spellbook.learn_on_levelup", AsyncMock(side_effect=learn)).start()
-    patch("game.spellbook.spell_name", lambda spell, lang: "Огненный шар").start()
+    patch("core.spellbook.learn_on_levelup", AsyncMock(side_effect=learn)).start()
+    patch("core.spellbook.spell_name", lambda spell, lang: "Огненный шар").start()
     text = await ProgressService().levelup(p)
     assert "Новое заклинание" in text

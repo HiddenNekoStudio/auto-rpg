@@ -64,7 +64,7 @@ def _normalize_monster_type(monster_name: str) -> str:
         return ""
 
     normalized = monster_name.casefold()
-    from game.factories import MonsterFactory
+    from core.factories import MonsterFactory
 
     monsters = MonsterFactory.get_config()._data
     for monster in monsters:

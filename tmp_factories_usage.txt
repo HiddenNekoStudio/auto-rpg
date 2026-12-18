@@ -1,0 +1,26 @@
+== src/plugins/monsters.py ==
+99:    from game.factories import MonsterFactory
+101:    data = next((m for m in MonsterFactory.get_config()._data if m.get("id") == monster_id), None)
+111:    return MonsterFactory.create(monster_id, player_level)
+231:                from game.factories import MonsterFactory
+244:                    monster = MonsterFactory.create_random(
+== src/data/quests.py ==
+39:    from game.factories import MonsterFactory
+48:        m["id"] for m in MonsterFactory.get_config()._data
+56:    from game.factories import MonsterFactory
+58:    for m in MonsterFactory.get_config()._data:
+== src/handlers/codex.py ==
+64:    from game.factories import MonsterFactory
+67:        for m in MonsterFactory.get_config()._data
+== src/handlers/admin.py ==
+1035:    from game.factories import create_encounter
+1036:    monster, xp = create_encounter(player.level)
+== src/services/quest_service.py ==
+67:    from game.factories import MonsterFactory
+69:    monsters = MonsterFactory.get_config()._data
+== tests/test_quest_target_bias.py ==
+14:from game.factories import MonsterFactory
+18:KNOWN_IDS = {m["id"] for m in MonsterFactory.get_config()._data}
+52:    by_id = {m["id"]: m for m in MonsterFactory.get_config()._data}
+85:    rat = next(m for m in MonsterFactory.get_config()._data if m["id"] == "rat")
+95:    dragon = next(m for m in MonsterFactory.get_config()._data if m["rank"] != "Common")

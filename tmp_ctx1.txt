@@ -1,0 +1,50 @@
+== monsters.py 95-115 ==
+
+def _create_quest_target(monster_id: str, player_level: int, allowed_types,
+                         max_rank: str, min_rank: str | None):
+    """Монстр-цель квеста, если он подходит биому и рангу; иначе None."""
+    from game.factories import MonsterFactory
+
+    data = next((m for m in MonsterFactory.get_config()._data if m.get("id") == monster_id), None)
+    if data is None:
+        return None
+    if allowed_types and data.get("type") not in allowed_types:
+        return None
+    rank = _RANK_ORDER.index(data.get("rank", "Common"))
+    if rank > _RANK_ORDER.index(max_rank):
+        return None
+    if min_rank and rank < _RANK_ORDER.index(min_rank):
+        return None
+    return MonsterFactory.create(monster_id, player_level)
+
+
+@PluginRegistry.register(
+    "monster_encounters",
+
+== quests.py 35-60 ==
+
+def pick_kill_target(player_level: int) -> str | None:
+    """id вида монстра для квеста: ранг не выше потолка уровня игрока."""
+    import config as cfg
+    from game.factories import MonsterFactory
+
+    rank_cap = "Legendary"
+    for level, rcap in cfg.LEVEL_RANK_CAP:
+        if player_level <= level:
+            rank_cap = rcap
+            break
+    limit = _RANK_ORDER.index(rank_cap)
+    pool = [
+        m["id"] for m in MonsterFactory.get_config()._data
+        if _RANK_ORDER.index(m.get("rank", "Common")) <= limit
+    ]
+    return random.choice(pool) if pool else None
+
+
+def monster_label(monster_id: str, lang: str) -> str:
+    """Локализованное имя вида по id (или сам id, если не найден)."""
+    from game.factories import MonsterFactory
+
+    for m in MonsterFactory.get_config()._data:
+        if m["id"] == monster_id:
+            return m["name_en"] if lang == "en" else m["name_ru"]
