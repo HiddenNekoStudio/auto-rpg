@@ -6,12 +6,6 @@ from unittest.mock import patch
 
 import pytest
 
-from game.bestiary import (
-    BESTIARY_MILESTONES,
-    apply_kill,
-    bestiary_entries,
-    milestone_gold,
-)
 from core.monster_prefixes import (
     LEVEL_PREFIXES,
     NAMED_ELITE_CHANCE,
@@ -19,6 +13,12 @@ from core.monster_prefixes import (
     generate_named_monster,
     is_named_elite,
     level_prefix,
+)
+from game.bestiary import (
+    BESTIARY_MILESTONES,
+    apply_kill,
+    bestiary_entries,
+    milestone_gold,
 )
 from game.quests import _normalize_monster_type
 
