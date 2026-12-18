@@ -540,34 +540,53 @@ async def run_loops(app: Application) -> None:
     bot = app.bot
     while True:
         results = await asyncio.gather(
-            _safe_tick("main_loop", main_loop(bot)),
-            _safe_tick("quest_loop", quest_loop(bot)),
-            _safe_tick("hunting_loop", hunting_loop(bot)),
-            _safe_tick("pet_loop", pet_loop(bot)),
-            _safe_tick("clan_boss_loop", clan_boss_loop(bot)),
-            _safe_tick("raid_boss_loop", raid_boss_loop(bot)),
-            _safe_tick("dungeon_loop", dungeon_loop(bot)),
-            _safe_tick("arena_loop", arena_loop(bot)),
+            _safe_tick("main_loop", main_loop(bot), bot),
+            _safe_tick("quest_loop", quest_loop(bot), bot),
+            _safe_tick("hunting_loop", hunting_loop(bot), bot),
+            _safe_tick("pet_loop", pet_loop(bot), bot),
+            _safe_tick("clan_boss_loop", clan_boss_loop(bot), bot),
+            _safe_tick("raid_boss_loop", raid_boss_loop(bot), bot),
+            _safe_tick("dungeon_loop", dungeon_loop(bot), bot),
+            _safe_tick("arena_loop", arena_loop(bot), bot),
             return_exceptions=False,
         )
         _ = results  # ошибки уже залогированы в _safe_tick
         await asyncio.sleep(cfg.INTERVAL)
 
 
-async def _safe_tick(name: str, coro):
+_loop_error_streaks: dict[str, int] = {}
+
+
+async def _notify_loop_admins(bot, text: str) -> None:
+    import config as cfg
+    for uid in cfg.SERVER_ADMINS:
+        try:
+            await bot.send_message(chat_id=uid, text=text)
+        except Exception:
+            logging.exception("Could not alert admin about background loop status")
+
+
+async def _safe_tick(name: str, coro, bot=None):
     """Обёртка: любой exception логируется как error(name), не роняет gather."""
     try:
-        return await coro
+        result = await coro
     except Exception as e:
+        _loop_error_streaks[name] = _loop_error_streaks.get(name, 0) + 1
         logging.error("%s error: %s", name, e, exc_info=True)
+        if _loop_error_streaks[name] == 3 and bot:
+            await _notify_loop_admins(bot, f"⚠️ Игровой цикл {name} упал 3 раза подряд: {type(e).__name__}.")
         return None
+    previous = _loop_error_streaks.pop(name, 0)
+    if previous >= 3 and bot:
+        await _notify_loop_admins(bot, f"✅ Игровой цикл {name} восстановился.")
+    return result
 
 
-async def start_loops(app: Application) -> None:
+async def start_loops(app: Application) -> asyncio.Task:
     """Запускает игровые циклы в фоновой задаче.
 
     Args:
         app: Экземпляр Application Telegram Bot.
     """
     await init_player_state()
-    asyncio.create_task(run_loops(app))  # noqa: RUF006 — главный цикл живёт до shutdown
+    return asyncio.create_task(run_loops(app), name="game-loops")

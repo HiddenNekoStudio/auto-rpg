@@ -1,5 +1,7 @@
 """Atomic, auditable player balance updates for rewards and player trades."""
 import sqlalchemy as sa
+import json
+import time
 
 from db import database
 
@@ -31,3 +33,44 @@ async def credit_player(uid: int, changes: dict[str, int], reason: str) -> None:
         await change_balances(tx, uid, changes)
     from services.community_features import audit
     await audit(uid, uid, "balance_change", {"changes": changes, "reason": reason})
+
+
+async def credit_player_once(uid: int, changes: dict[str, int], reason: str, reward_key: str) -> bool:
+    """Record and apply a reward once, atomically, even across retries/restarts."""
+    if not reward_key or len(reward_key) > 180:
+        raise ValueError("Invalid reward key")
+    async with database.get_query_executor(transactional=True) as tx:
+        receipt = await tx.fetch_one(sa.text(
+            "INSERT INTO reward_receipts (reward_key,player_uid,reason,payload,created_at) "
+            "VALUES (:key,:uid,:reason,:payload,:now) ON CONFLICT (reward_key) DO NOTHING RETURNING reward_key"
+        ).params(key=reward_key, uid=uid, reason=reason[:120],
+                 payload=json.dumps(changes, ensure_ascii=False), now=int(time.time())))
+        if not receipt:
+            return False
+        await change_balances(tx, uid, changes)
+    from services.community_features import audit
+    await audit(uid, uid, "balance_change", {"changes": changes, "reason": reason, "reward_key": reward_key})
+    return True
+
+
+async def claim_daily_tokens(uid: int, streak: int, day_start: int, now: int, amount: int) -> bool:
+    """Atomically update the daily streak and grant its token reward once."""
+    reward_key = f"daily:{uid}:{day_start}"
+    async with database.get_query_executor(transactional=True) as tx:
+        row = await tx.fetch_one(sa.text(
+            "UPDATE users SET daily_streak=:streak,last_daily_claim=:now "
+            "WHERE uid=:uid AND last_daily_claim<:day_start RETURNING uid"
+        ).params(streak=streak, now=now, uid=uid, day_start=day_start))
+        if not row:
+            return False
+        receipt = await tx.fetch_one(sa.text(
+            "INSERT INTO reward_receipts (reward_key,player_uid,reason,payload,created_at) "
+            "VALUES (:key,:uid,'daily_reward',:payload,:now) "
+            "ON CONFLICT (reward_key) DO NOTHING RETURNING reward_key"
+        ).params(key=reward_key, uid=uid, payload=json.dumps({"tokens": amount}), now=now))
+        if not receipt:
+            raise ValueError("Daily reward receipt already exists while claim timestamp was eligible")
+        await change_balances(tx, uid, {"tokens": amount})
+    from services.community_features import audit
+    await audit(uid, uid, "daily_reward", {"streak": streak, "tokens": amount, "day_start": day_start})
+    return True

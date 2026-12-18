@@ -617,6 +617,11 @@ async def finish_hunt(bot, player) -> dict:
     """Завершить охоту: выдать накопленное, применить бонусы, почистить поля.
     Возвращает dict с итогами для отчёта."""
     data = get_hunt_data(player)
+    hunt_id = int(player.hunting_expires_at or data.get("last_hunt_tick", 0))
+    shards = int(data.get("kills", 0)) // 5
+    if shards:
+        from services.progression import grant_material_once
+        await grant_material_once(player.uid, shards, f"hunt:{player.uid}:{hunt_id}", "hunt_completion")
     player.hunting_expires_at = 0
     player.hunting_data = "{}"
     from game.activity import ACTIVITY_HUNT, release_activity
@@ -696,6 +701,11 @@ async def finish_hunt(bot, player) -> dict:
 async def cancel_hunt(player) -> dict:
     """Досрочно прервать охоту: выдать сырое накопленное без бонусов."""
     data = get_hunt_data(player)
+    hunt_id = int(player.hunting_expires_at or data.get("last_hunt_tick", 0))
+    shards = int(data.get("kills", 0)) // 5
+    if shards:
+        from services.progression import grant_material_once
+        await grant_material_once(player.uid, shards, f"hunt:{player.uid}:{hunt_id}", "hunt_cancelled")
     from game.activity import ACTIVITY_HUNT, release_activity
     await release_activity(player, ACTIVITY_HUNT)
     summary = {

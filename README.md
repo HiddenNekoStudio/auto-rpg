@@ -140,8 +140,14 @@ All configuration is via environment variables (`.env` file).
 | `/trade <player_id> <gem_id> <gold>` | Offer an un-equipped gem for gold |
 | `/trades` | Review and accept or decline incoming offers |
 | `/market` | Browse gem listings; `/market sell <gem_id> <price>` or `/market buy <listing_id>` |
+| `/market cancel <listing_id>` | Cancel your active market listing |
+| `/market history` | Show your recent market activity |
 | `/contracts` | Show weekly kill, boss, and XP contracts |
 | `/inbox` | View queued rewards; claim with `/inbox <reward_id>` |
+| `/pass` | View pass progress; claim a tier with `/pass claim <1–10>` |
+| `/loadout` | Save, apply, list, or delete equipment presets |
+| `/craft gem` | Spend 25 arcane shards and 500 gold to craft a random gem; `/craft materials` shows balance |
+| `/clanachievements` | View clan kill and boss milestones |
 | `/notify on\|off\|status` | Control game notifications |
 | `/event` | Show active timed announcements |
 
@@ -154,9 +160,32 @@ give the top three additional prizes of 30, 20, and 10 tokens. Admins can end
 a season early with `/admin_season end`; the next season starts immediately.
 Clan top-three rewards are paid into clan banks. Market listings last seven days;
 buyers pay the listed price plus a 2% gold fee. Weekly contract rewards are
-queued in the inbox. A generated six-hour XP or gold event starts daily; admins
+queued in the inbox. Arcane shards come from monster wins, completed hunts,
+dungeon rooms, bosses, and active reward events. A generated six-hour XP or gold event starts daily; admins
 can end it with `/admin_event_stop`. Timed events can announce a message or double XP/gold
 rewards with `/admin_event_create <hours> [xp|gold|message] <title> | <message>`.
+World raid bosses already spawn on a configured interval; new spawns are
+announced, and a pending reward run resumes safely after a bot restart.
+
+### PostgreSQL backups
+
+Create a compressed, checksummed backup with `scripts/backup_postgres.sh`.
+Backups are stored under `backups/` (ignored by Git) and old files are removed
+after 14 days by default. Override with `BACKUP_DIR` or
+`BACKUP_RETENTION_DAYS`. Restore only after reviewing the target database:
+`scripts/restore_postgres.sh --confirm path/to/autorpg-YYYYMMDDTHHMMSSZ.dump`.
+Restore replaces database objects in the configured `autorpg` database. Run
+the backup command daily from cron or a systemd timer and copy backups to a
+separate machine for disaster recovery.
+Install the daily cron entry with `scripts/install_backup_cron.sh` (defaults to
+03:15 local time; configure `BACKUP_CRON_HOUR` and `BACKUP_CRON_MINUTE` before
+running it). The job logs to `logs/backup.log`.
+
+Background loops alert configured administrators after three consecutive
+failures and send a recovery notice when the loop succeeds again. Community
+retention runs daily: old market offers, audit records, claimed inbox rewards,
+and reward receipts are pruned on separate 30–365 day windows. Daily, quest,
+and world-raid rewards use transactional receipts to prevent duplicate payouts.
 
 ### Game Tuning
 

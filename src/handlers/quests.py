@@ -306,11 +306,8 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
                 f"{'You already have' if player_lang == 'en' else 'У тебя уже'} <b>{max_slots}</b> "
                 f"{'active quests. Complete at least one to get a new one!' if player_lang == 'en' else 'активных квестов. Заверши хотя бы один, чтобы получить новый!'}"
             )
-            await bot.send_message(
-                chat_id=player.uid,
-                text=text,
-                parse_mode="HTML"
-            )
+            from services.notifications import send_to_player
+            await send_to_player(bot, player.uid, text, parse_mode="HTML")
         return None
     
     recent_threshold = int(time.time()) - (7 * 24 * 3600)
@@ -369,11 +366,8 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
         
         if auto_mode == "notify":
             accept_notify = "Принятие через 1 сек..." if player_lang != "en" else "Accepting in 1 sec..."
-            await bot.send_message(
-                chat_id=player.uid,
-                text=f"🎯 <b>{quest.title}</b>\n\n{accept_notify}",
-                parse_mode="HTML"
-            )
+            from services.notifications import send_to_player
+            await send_to_player(bot, player.uid, f"🎯 <b>{quest.title}</b>\n\n{accept_notify}", parse_mode="HTML")
         return quest
     else:
         accept_label = "✅ Принять" if player_lang != "en" else "✅ Accept"
@@ -394,12 +388,10 @@ async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int 
             f"{reward_label}+{quest.reward_xp} XP, +{quest.reward_gold} Gold"
         )
         
-        msg = await bot.send_message(
-            chat_id=player.uid,
-            text=text,
-            parse_mode="HTML",
-            reply_markup=keyboard
-        )
+        from services.notifications import send_to_player
+        msg = await send_to_player(bot, player.uid, text, parse_mode="HTML", reply_markup=keyboard)
+        if msg is None:
+            return quest
         _offer_messages[quest.quest_key] = (player.uid, msg.message_id)
         asyncio.create_task(_auto_expire_offer(bot, quest.quest_key, player.uid, msg.message_id))  # noqa: RUF006 — fire-and-forget
     
@@ -533,12 +525,9 @@ async def show_player_quests(bot, player):
         keyboard = InlineKeyboardMarkup([
             [InlineKeyboardButton(t(lang, "menu"), callback_data="menu_back")]
         ])
-        await bot.send_message(
-            chat_id=player.uid,
-            text=text,
-            parse_mode="HTML",
-            reply_markup=keyboard
-        )
+        from services.notifications import send_to_player
+        await send_to_player(bot, player.uid, text, parse_mode="HTML", reply_markup=keyboard,
+                             check_preferences=False)
         return
     
     text = _quest_text(quests, player, lang)
@@ -548,12 +537,9 @@ async def show_player_quests(bot, player):
         [InlineKeyboardButton(t(lang, "menu"), callback_data="menu_back")]
     ])
     
-    await bot.send_message(
-        chat_id=player.uid,
-        text=text,
-        parse_mode="HTML",
-        reply_markup=keyboard
-    )
+    from services.notifications import send_to_player
+    await send_to_player(bot, player.uid, text, parse_mode="HTML", reply_markup=keyboard,
+                         check_preferences=False)
 
 
 # ═══════════════════════════════════════════════════════════════

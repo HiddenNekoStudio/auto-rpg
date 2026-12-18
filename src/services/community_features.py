@@ -10,12 +10,13 @@ import sqlalchemy as sa
 from telegram import Bot
 
 from core.event_bus import EventType, GameEvent, event_bus
-from db import ClanMember, Player, database
+from db import ClanMember, database
 
 log = logging.getLogger(__name__)
 _bot: Bot | None = None
 _subscribed = False
 _multipliers: tuple[float, dict[str, int]] = (0.0, {"xp": 1, "gold": 1})
+_expiry_failures = 0
 AUTO_SEASON_HOURS = 24 * 7
 AUTO_EVENT_INTERVAL = 24 * 3600
 AUTO_EVENT_HOURS = 6
@@ -41,20 +42,17 @@ async def audit(actor_uid: int, target_uid: int, action: str, details: dict | No
 
 
 async def notifications_enabled(uid: int) -> bool:
-    row = await database.fetch_one(
-        "SELECT notifications_enabled FROM player_preferences WHERE player_uid = :uid", {"uid": uid}
-    )
-    return bool(row["notifications_enabled"]) if row else True
+    from services.notifications import notifications_enabled as get_enabled
+    return await get_enabled(uid)
 
 
 async def notify(uid: int, text: str, reply_markup=None, parse_mode: str | None = "HTML") -> bool:
     if _bot is None:
         return False
     try:
-        if not await notifications_enabled(uid):
-            return False
-        await _bot.send_message(chat_id=uid, text=text, parse_mode=parse_mode, reply_markup=reply_markup)
-        return True
+        from services.notifications import send_to_player
+        return bool(await send_to_player(_bot, uid, text, parse_mode=parse_mode or "HTML",
+                                         reply_markup=reply_markup))
     except Exception as exc:
         log.info("Community notification failed for uid=%s: %s", uid, exc)
         return False
@@ -150,12 +148,18 @@ async def on_game_event(event: GameEvent) -> None:
         await _score_clan_event(event)
         await _advance_weekly_contract(event)
         if event.event_type == EventType.PLAYER_MONSTER_DEFEATED and not event.data.get("quest_ping"):
+            event_bonus = int(await active_multiplier("xp") > 1 or await active_multiplier("gold") > 1)
+            await _grant_material(event.player_uid, 1 + event_bonus)
             await _advance_clan_mission(event, "kill", 1)
+            await _advance_clan_achievement(event.player_uid, "kill_100", 1, 100, 10000)
             await audit(event.player_uid, event.player_uid, "monster_reward", {
                 "xp": event.data.get("xp_gained", 0), "gold": event.data.get("gold_gained", 0),
                 "monster_id": event.data.get("monster_id", "")})
         elif event.event_type == EventType.PLAYER_BOSS_DEFEATED:
+            event_bonus = int(await active_multiplier("xp") > 1 or await active_multiplier("gold") > 1)
+            await _grant_material(event.player_uid, 5 + 2 * event_bonus)
             await _advance_clan_mission(event, "boss", 1)
+            await _advance_clan_achievement(event.player_uid, "boss_10", 1, 10, 25000)
             await audit(event.player_uid, event.player_uid, "boss_defeated", event.data)
             await notify(event.player_uid, "🐉 <b>Босс побеждён!</b>")
         elif event.event_type == EventType.PLAYER_XP_CHANGED:
@@ -173,6 +177,50 @@ async def on_game_event(event: GameEvent) -> None:
             })
     except Exception:
         log.exception("Community event handler failed for %s", event.event_type.value)
+
+
+async def _grant_material(uid: int, amount: int) -> None:
+    await database.execute(
+        "INSERT INTO player_materials (player_uid,material_id,quantity) VALUES (:uid,'arcane_shard',:amount) "
+        "ON CONFLICT (player_uid,material_id) DO UPDATE "
+        "SET quantity=player_materials.quantity+EXCLUDED.quantity",
+        {"uid": uid, "amount": amount})
+
+
+async def _advance_clan_achievement(uid: int, key: str, amount: int, target: int, reward_gold: int) -> None:
+    clan_id = await database.fetch_val("SELECT clan_id FROM clan_members WHERE player_uid=:uid", {"uid": uid})
+    if not clan_id:
+        return
+    completed_now = False
+    async with database.get_query_executor(transactional=True) as tx:
+        await tx.execute(sa.text(
+            "INSERT INTO clan_achievements (clan_id,achievement_key,progress,completed_at) "
+            "VALUES (:clan,:key,0,0) ON CONFLICT DO NOTHING"
+        ).params(clan=clan_id, key=key))
+        row = await tx.fetch_one(sa.text(
+            "SELECT progress,completed_at FROM clan_achievements WHERE clan_id=:clan "
+            "AND achievement_key=:key FOR UPDATE"
+        ).params(clan=clan_id, key=key))
+        if row["completed_at"]:
+            return
+        progress = min(target, row["progress"] + amount)
+        completed_now = progress >= target
+        await tx.execute(sa.text(
+            "UPDATE clan_achievements SET progress=:progress,completed_at=:completed "
+            "WHERE clan_id=:clan AND achievement_key=:key"
+        ).params(progress=progress, completed=int(time.time()) if completed_now else 0,
+                 clan=clan_id, key=key))
+        if completed_now:
+            await tx.execute(sa.text("UPDATE clans SET bank_gold=bank_gold+:gold WHERE id=:clan").params(
+                gold=reward_gold, clan=clan_id))
+    if completed_now:
+        label = "100 побед над монстрами" if key == "kill_100" else "10 побед над боссами"
+        await audit(uid, 0, "clan_achievement_completed", {"clan_id": clan_id, "achievement": key,
+                                                              "reward_gold": reward_gold})
+        members = await ClanMember.objects.filter(clan_id=clan_id).all()
+        for member in members:
+            await notify(member.player_uid,
+                         f"🏅 <b>Достижение клана выполнено:</b> {label}. В банк добавлено {reward_gold} золота.")
 
 
 async def active_multiplier(effect: str) -> int:
@@ -299,6 +347,7 @@ async def init(bot: Bot) -> None:
 
 
 async def event_expiry_loop() -> None:
+    global _expiry_failures
     while True:
         try:
             now = int(time.time())
@@ -317,9 +366,62 @@ async def event_expiry_loop() -> None:
                 await end_season(0)
             await ensure_active_season()
             await generate_scheduled_event()
-        except Exception:
+            await cleanup_old_records()
+            if _expiry_failures >= 3:
+                await _alert_admins("✅ Фоновое обслуживание снова работает.")
+            _expiry_failures = 0
+        except Exception as exc:
+            _expiry_failures += 1
             log.exception("Community event expiration check failed")
+            if _expiry_failures == 3:
+                await _alert_admins(f"⚠️ Фоновое обслуживание сообщества падает 3 цикла подряд: {type(exc).__name__}.")
         await asyncio.sleep(60)
+
+
+async def _alert_admins(message: str) -> None:
+    if _bot is None:
+        return
+    import config as cfg
+    for uid in cfg.SERVER_ADMINS:
+        try:
+            await _bot.send_message(chat_id=uid, text=message)
+        except Exception:
+            log.exception("Could not send background-task alert to admin %s", uid)
+
+
+async def cleanup_old_records() -> int:
+    """Run low-risk retention cleanup once per day; preserve season history."""
+    now = int(time.time())
+    cutoff_30d, cutoff_180d, cutoff_365d = now - 30 * 86400, now - 180 * 86400, now - 365 * 86400
+    async with database.get_query_executor(transactional=True) as tx:
+        await tx.fetch_one(sa.text("SELECT id FROM community_schedule WHERE id=1 FOR UPDATE"))
+        last_cleanup = await tx.fetch_val(sa.text("SELECT last_cleanup_at FROM community_schedule WHERE id=1"))
+        if int(last_cleanup or 0) + 86400 > now:
+            return 0
+        await tx.execute(sa.text("UPDATE community_schedule SET last_cleanup_at=:now WHERE id=1").params(now=now))
+        await tx.execute(sa.text(
+            "UPDATE trade_offers SET status='expired' WHERE status='pending' AND expires_at<=:now"
+        ).params(now=now))
+        await tx.execute(sa.text(
+            "DELETE FROM trade_offers WHERE status IN ('completed','declined','expired') AND created_at<:cutoff"
+        ).params(cutoff=cutoff_30d))
+        await tx.execute(sa.text(
+            "UPDATE market_listings SET status='expired' WHERE status='active' AND expires_at<=:now"
+        ).params(now=now))
+        await tx.execute(sa.text(
+            "DELETE FROM market_listings WHERE status<>'active' AND created_at<:cutoff"
+        ).params(cutoff=cutoff_180d))
+        await tx.execute(sa.text("DELETE FROM admin_events WHERE status<>'active' AND created_at<:cutoff").params(
+            cutoff=cutoff_180d))
+        await tx.execute(sa.text("DELETE FROM audit_logs WHERE created_at<:cutoff").params(cutoff=cutoff_365d))
+        await tx.execute(sa.text(
+            "DELETE FROM reward_inbox WHERE status='claimed' AND claimed_at<:cutoff"
+        ).params(cutoff=cutoff_180d))
+        await tx.execute(sa.text("DELETE FROM weekly_contracts WHERE week_start<:cutoff").params(
+            cutoff=cutoff_180d))
+        await tx.execute(sa.text("DELETE FROM reward_receipts WHERE created_at<:cutoff").params(
+            cutoff=cutoff_365d))
+    return 1
 
 
 async def start_season(name: str, duration_hours: int, actor_uid: int) -> dict:
@@ -395,9 +497,8 @@ async def generate_scheduled_event() -> dict | None:
 async def broadcast(text: str) -> None:
     if _bot is None:
         return
-    players = await Player.objects.filter(online=True, optin=True).all()
-    for player in players:
-        await notify(player.uid, text)
+    from bot import send_to_players
+    await send_to_players(_bot, text, parse_mode="HTML")
 
 
 async def stop_events(actor_uid: int) -> int:

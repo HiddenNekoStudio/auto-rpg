@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 # Глобальный экземпляр бота (доступен после старта)
 _bot_instance: Bot | None = None
 _community_expiry_task: asyncio.Task | None = None
+_game_loops_task: asyncio.Task | None = None
 
 def get_bot() -> Bot | None:
     """Получить экземпляр бота. Возвращает None до старта."""
@@ -50,7 +51,7 @@ def readfile(e: str) -> list[str]:
 
 async def send_to_players(bot: Bot, text: str, player_uids: list = None,
                           parse_mode: str = "Markdown", reply_markup=None,
-                          force: bool = False) -> None:
+                          force: bool = False) -> int:
     """
     Отправляет сообщение напрямую в личку игрокам.
     Если player_uids не указан — шлёт всем онлайн-игрокам.
@@ -61,9 +62,7 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
     """
     import asyncio
 
-    from telegram.error import NetworkError, RetryAfter, TimedOut
-
-    from core.telegram_utils import retry_after_seconds
+    from services.notifications import send_to_player
     from db import Player
     if force:
         if player_uids is None:
@@ -89,21 +88,13 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
         except Exception:
             logging.exception("Could not load notification preferences; continuing delivery")
 
-    async def _send_one(uid: int) -> None:
-        for attempt in range(3):
-            try:
-                await bot.send_message(chat_id=uid, text=text, parse_mode=parse_mode, reply_markup=reply_markup)
-                return
-            except RetryAfter as e:
-                await asyncio.sleep(retry_after_seconds(e.retry_after) + 1)
-            except (NetworkError, TimedOut):
-                if attempt < 2:
-                    await asyncio.sleep(1.5 * (attempt + 1))
-            except Exception as e:
-                logging.debug("Не удалось отправить игроку %s: %s", uid, e)
-                return
+    async def _send_one(uid: int) -> bool:
+        return bool(await send_to_player(
+            bot, uid, text, parse_mode=parse_mode, reply_markup=reply_markup,
+            check_preferences=False))
 
-    await asyncio.gather(*[_send_one(uid) for uid in uids])
+    results = await asyncio.gather(*[_send_one(uid) for uid in uids])
+    return sum(bool(result) for result in results)
 
 
 # Алиасы для обратной совместимости
@@ -142,7 +133,7 @@ def init_db():
 
 async def post_init(app: Application) -> None:
     """Вызывается после старта бота — подключаем БД, задаём команды и запускаем циклы."""
-    global _bot_instance, _community_expiry_task
+    global _bot_instance, _community_expiry_task, _game_loops_task
     from db import database
     from game.activity import reconcile_stale_activities
     from game.bosses import init_bosses
@@ -200,6 +191,10 @@ async def post_init(app: Application) -> None:
         BotCommand("inbox", "Награды в почте"),
         BotCommand("market", "Рынок камней"),
         BotCommand("clanseason", "Клановый рейтинг"),
+        BotCommand("pass", "Сезонный пропуск"),
+        BotCommand("loadout", "Комплекты экипировки"),
+        BotCommand("craft", "Крафт и материалы"),
+        BotCommand("clanachievements", "Достижения клана"),
     ]
     _en_cmds = [
         BotCommand("start",   "Main menu"),
@@ -223,6 +218,10 @@ async def post_init(app: Application) -> None:
         BotCommand("inbox", "Reward inbox"),
         BotCommand("market", "Gem market"),
         BotCommand("clanseason", "Clan leaderboard"),
+        BotCommand("pass", "Season pass"),
+        BotCommand("loadout", "Equipment presets"),
+        BotCommand("craft", "Crafting and materials"),
+        BotCommand("clanachievements", "Clan achievements"),
     ]
     for cmds, lang in ((_ru_cmds, "ru"), (_en_cmds, "en")):
         try:
@@ -263,7 +262,7 @@ async def post_init(app: Application) -> None:
     
     # Запускаем игровые циклы
     from loops import start_loops
-    await start_loops(app)
+    _game_loops_task = await start_loops(app)
 
     # post_init runs before Application.start(); app.create_task() here triggers
     # a PTB warning. Manage this long-lived task directly and stop it in post_shutdown.
@@ -273,15 +272,19 @@ async def post_init(app: Application) -> None:
 
 async def post_shutdown(app: Application) -> None:
     """Вызывается при завершении — отключаем БД."""
-    global _community_expiry_task
-    if _community_expiry_task is not None:
-        _community_expiry_task.cancel()
+    global _community_expiry_task, _game_loops_task
+    for task in (_community_expiry_task, _game_loops_task):
+        if task is None:
+            continue
+        task.cancel()
         try:
-            await _community_expiry_task
+            await task
         except asyncio.CancelledError:
             pass
-        finally:
-            _community_expiry_task = None
+        except Exception:
+            logger.exception("Background task failed during shutdown: %s", task.get_name())
+    _community_expiry_task = None
+    _game_loops_task = None
     from health import set_db_connected
     set_db_connected(False)
     from db import database
@@ -429,6 +432,8 @@ def main():
     from plugins.passive_skills import register_passive_handlers
     register_passive_handlers(app)
     community.register(app)
+    from handlers import progression
+    progression.register(app)
 
 
     from game.skills.passives import init_passives
