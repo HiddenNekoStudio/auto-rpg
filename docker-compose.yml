@@ -26,7 +26,7 @@ services:
     environment:
       POSTGRES_DB: autorpg
       POSTGRES_USER: autorpg
-      POSTGRES_PASSWORD: "${DBPASS:-autorpg_pass}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U autorpg"]
       interval: 10s
@@ -75,7 +75,7 @@ services:
       - TELEGRAM_BOOTSTRAP_RETRIES=${TELEGRAM_BOOTSTRAP_RETRIES:-3}
       - DBTYPE=postgresql+asyncpg
       - DBUSER=autorpg
-      - "DBPASS=${DBPASS:-autorpg_pass}"  # ⚠️ Override via .env for production!
+      - "DBPASS=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
       - DBHOST=postgres
       - DBPORT=5432
       - DBNAME=autorpg
@@ -84,8 +84,7 @@ services:
       - USE_REDIS=${USE_REDIS:-false}
       - "REDIS_URL=${REDIS_URL:-redis://localhost:6379/0}"
       - HEALTH_PORT=${HEALTH_PORT:-8081}
-      # Optional bearer token for the internal monitor API. When set, the
-      # monitor receives the same token below and forwards it upstream.
+      # Optional at build time; API routes stay closed until a token is configured.
       - API_TOKEN=${API_TOKEN:-}
       # Use PTB's timedelta retry API before the legacy numeric form is removed.
       - PTB_TIMEDELTA=1
