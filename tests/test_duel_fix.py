@@ -2,6 +2,7 @@
 test_duel_fix.py — проверка фикса наград за дуэль (B4/B9).
 Победитель получает золото, win_duel — только победителю.
 """
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -60,7 +61,16 @@ async def test_duel_winner_gets_gold_and_quest(
     opp = _make_player(2, align=0)
     mock_dps.side_effect = lambda p: 100 if p is player else 50
 
-    msg_p, _msg_o = await challenge_opp(player, opp)
+    tx = MagicMock()
+    tx.execute = AsyncMock()
+
+    @asynccontextmanager
+    async def fake_executor(**_kwargs):
+        yield tx
+
+    with patch("services.challenge_service.database.get_query_executor", side_effect=fake_executor):
+        with patch("services.economy.change_balances", new_callable=AsyncMock) as change_balances:
+            msg_p, _msg_o = await challenge_opp(player, opp)
 
     nextval = int(5 / 90 * (1000 - 0))
     real_gold = max(1, int(nextval * 0.5))
@@ -73,3 +83,4 @@ async def test_duel_winner_gets_gold_and_quest(
     assert mock_quest_progress.await_count == 1
     assert mock_quest_progress.await_args.args[0] is player
     assert "Gold" in msg_p
+    assert change_balances.await_count == 2

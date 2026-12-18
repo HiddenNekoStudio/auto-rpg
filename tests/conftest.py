@@ -2,14 +2,18 @@
 Общая тестовая обвязка.
 
 Тесты не должны бить в боевую БД: до первого импорта `config`/`db` подменяем
-DBTYPE/DB_PATH на временный SQLite-файл, создаём схему из ormar-метаданных
-и держим соединение открытым на всю сессию.
+DBTYPE/DB_PATH на временный SQLite-файл, применяем к нему миграции и держим
+соединение открытым на всю сессию.
 """
 import asyncio
 import os
 import tempfile
+from pathlib import Path
 
 import pytest
+from alembic.config import Config
+
+from alembic import command
 
 # ВАЖНО: выставить до импорта config/db — DBSTRING вычисляется на импорте модуля.
 _TMP_DB = os.path.join(tempfile.mkdtemp(prefix="autorpg-test-"), "test.db")
@@ -23,10 +27,11 @@ import db as _db  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def _create_schema():
-    """Создать таблицы во временной SQLite один раз на сессию."""
-    _db.metadata.create_all(_db.engine)
+    """Поднять временную SQLite до актуальной схемы через настоящие миграции."""
+    project_root = Path(__file__).resolve().parents[1]
+    alembic_config = Config(str(project_root / "alembic.ini"))
+    command.upgrade(alembic_config, "head")
     yield
-    _db.metadata.drop_all(_db.engine)
 
 
 @pytest.fixture(scope="session")
