@@ -91,7 +91,7 @@ class DatabaseConnection(ormar.DatabaseConnection):
 database = DatabaseConnection(DBSTRING, **engine_args)
 # engine — синхронный, для alembic/metadata.create_all и тестов схемы.
 engine = sqlalchemy.create_engine(
-    DBSTRING.replace("+aiosqlite", "").replace("+aiomysql", "").replace("+asyncpg", ""),
+    DBSTRING.replace("+aiosqlite", "").replace("+asyncpg", ""),
     **engine_args
 )
 

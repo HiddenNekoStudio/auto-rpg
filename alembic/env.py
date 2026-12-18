@@ -29,7 +29,7 @@ def _db_url():
     # before the first migration can run.
     if cfg.DBTYPE.startswith("sqlite"):
         return f"sqlite:///{cfg.DB_PATH}"
-    dbtype = cfg.DBTYPE.replace("+aiosqlite", "").replace("+aiomysql", "").replace("+asyncpg", "")
+    dbtype = cfg.DBTYPE.replace("+aiosqlite", "").replace("+asyncpg", "")
     return f"{dbtype}://{cfg.DBUSER}:{cfg.DBPASS}@{cfg.DBHOST}:{cfg.DBPORT}/{cfg.DBNAME}"
 
 
