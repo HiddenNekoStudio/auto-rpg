@@ -6,6 +6,7 @@ test_clan_bosses.py — проверка системы клановых бос�
 - победа и награды вкладчикам + XP клану
 - деспаун по времени
 """
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -150,27 +151,37 @@ async def test_contribute_skips_offline_and_cooldown(mock_player, mock_member, m
 
 
 @pytest.mark.asyncio
-@patch("game.clan_bosses.ClanBossHit")
-@patch("game.clan_bosses.Clan")
-@patch("game.clan_bosses.Player")
-async def test_award_rewards_contributors(mock_player, mock_clan, mock_hit):
-    h1 = _fake_hit(player_uid=10, damage=3000)
-    h2 = _fake_hit(player_uid=11, damage=1000)
-    mock_hit.objects.filter.return_value.all = AsyncMock(return_value=[h1, h2])
-    p1 = _fake_player(uid=10, tokens=0, gold=0)
-    p2 = _fake_player(uid=11, tokens=0, gold=0)
-    mock_player.objects.get_or_none = AsyncMock(side_effect=[p1, p2])
-    clan = _fake_clan(xp=0)
-    mock_clan.objects.get_or_none = AsyncMock(return_value=clan)
+async def test_award_rewards_contributors():
     boss = _fake_boss()
+    tx = MagicMock()
+    tx.fetch_one = AsyncMock(side_effect=[
+        {"id": boss.id},
+        {"uid": 10},
+        {"uid": 11},
+        {"xp": cfg.CLAN_BOSS_CLAN_XP, "level": 3},
+    ])
+    tx.fetch_all = AsyncMock(return_value=[
+        {"player_uid": 10, "damage": 3000},
+        {"player_uid": 11, "damage": 1000},
+    ])
+    tx.execute = AsyncMock()
+
+    @asynccontextmanager
+    async def fake_executor(**_kwargs):
+        yield tx
+
     from game.clan_bosses import _award
-    await _award(None, boss)
+    with patch("game.clan_bosses.database.get_query_executor", side_effect=fake_executor):
+        with patch("services.economy.change_balances", new_callable=AsyncMock) as change_balances:
+            await _award(None, boss)
+
     assert boss.status == "defeated"
-    assert p1.tokens == cfg.CLAN_BOSS_KILL_TOKENS
-    assert p1.gold == cfg.CLAN_BOSS_KILL_GOLD_BASE + cfg.CLAN_BOSS_KILL_GOLD * 3 // 4
-    assert p2.gold == cfg.CLAN_BOSS_KILL_GOLD_BASE + cfg.CLAN_BOSS_KILL_GOLD * 1 // 4
-    assert clan.xp == cfg.CLAN_BOSS_CLAN_XP
-    clan.update.assert_awaited_once()
+    assert change_balances.await_args_list[0].args[1:] == (
+        10, {"tokens": cfg.CLAN_BOSS_KILL_TOKENS, "gold": cfg.CLAN_BOSS_KILL_GOLD_BASE + cfg.CLAN_BOSS_KILL_GOLD * 3 // 4}
+    )
+    assert change_balances.await_args_list[1].args[1:] == (
+        11, {"tokens": cfg.CLAN_BOSS_KILL_TOKENS, "gold": cfg.CLAN_BOSS_KILL_GOLD_BASE + cfg.CLAN_BOSS_KILL_GOLD // 4}
+    )
 
 
 @pytest.mark.asyncio

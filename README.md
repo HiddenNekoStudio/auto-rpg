@@ -77,17 +77,31 @@ docker compose logs -f autorpg
 | `autorpg` | The main bot application |
 | `monitor` | Web dashboard on local port `127.0.0.1:8082` (use an SSH tunnel or reverse proxy for remote access) |
 | `vpn_monitor` | Optional VPN health monitor with tested server failover |
-| `watchtower` | Pulls a new `autorpg` image and restarts the bot after publication |
+| `compose_updater` | Pulls and applies the latest bot image through Docker Compose |
 
 ### Automatic deployment from GitHub
 
 Every push to `master` runs the GitHub Actions workflow
 `.github/workflows/publish-image.yml`. It builds the app image and publishes
-`ghcr.io/hiddennekostudio/auto-rpg:latest`. The `watchtower` service checks that
-image every `WATCHTOWER_POLL_INTERVAL` seconds (default: `300`) and restarts only
-`autorpg` when its digest changes. Before the first push that includes this
-workflow, use `docker compose up -d --build`: Compose creates a local fallback
-image under the same tag.
+`ghcr.io/hiddennekostudio/auto-rpg:latest`. The `compose_updater` service checks
+for a new image every `UPDATE_INTERVAL` seconds (default: `300`) and applies it
+with `docker compose pull` and `docker compose up`. This keeps the replacement
+container attached to the Compose project, so `docker compose ps` and
+`docker compose logs autorpg` continue to work after updates. Before the first
+push that includes this workflow, use `docker compose up -d --build`: Compose
+creates a local fallback image under the same tag.
+
+When migrating an existing server from Watchtower, sync the latest Compose
+files once. If the old bot container is no longer listed by Compose, remove that
+unmanaged replacement, then start the new updater:
+
+```bash
+docker rm -f tg_autorpg-autorpg-1 2>/dev/null || true
+docker compose up -d --build --remove-orphans
+```
+
+This removes the old Watchtower container and starts `compose_updater`; later
+image releases are applied automatically without another manual Compose run.
 
 ### VPN on/off
 
@@ -118,24 +132,20 @@ file on the deployment host or transfer it through a private channel; do not
 commit it. Compose mounts this file into `vpn_monitor` at runtime.
 
 For a private GitHub Container Registry package, create a separate Docker
-configuration for Watchtower on the server. It must contain an `auths` entry;
+configuration for the updater on the server. It must contain an `auths` entry;
 this avoids Docker Desktop credential helpers, which are not available inside
-the Watchtower container:
+the updater container:
 
 ```bash
 mkdir -p .watchtower
 docker --config "$PWD/.watchtower" login ghcr.io
-printf '\nWATCHTOWER_DOCKER_CONFIG=./.watchtower\n' >> .env
+printf '\nDOCKER_AUTH_CONFIG_DIR=$PWD/.watchtower\n' >> .env
 ```
 
 Use a GitHub personal access token with the `read:packages` scope as the password.
-Restart the service after logging in: `docker compose up -d --force-recreate watchtower`.
+Restart the updater after logging in: `docker compose up -d --build --force-recreate compose_updater`.
 The `.watchtower` directory contains credentials and is excluded from Git. To change the
-polling period, set `WATCHTOWER_POLL_INTERVAL` in `.env`, for example `60`.
-
-If the Docker daemon reports that Watchtower client API `1.25` is too old, the
-included configuration forces API `1.44`. Override it only if the daemon reports
-a higher minimum, using `WATCHTOWER_DOCKER_API_VERSION` in `.env`.
+polling period, set `UPDATE_INTERVAL` in `.env`, for example `60`.
 
 ---
 

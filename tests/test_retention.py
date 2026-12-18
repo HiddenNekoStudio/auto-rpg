@@ -32,30 +32,29 @@ def _fake_player(**kw):
 
 
 @pytest.mark.asyncio
-@patch("handlers.daily.database", new_callable=AsyncMock)
+@patch("services.economy.claim_daily_tokens", new_callable=AsyncMock, return_value=True)
 @patch("handlers.daily.time.time", return_value=float(NOW))
-async def test_claim_first_time(mock_time, mock_db):
-    mock_db.fetch_val = AsyncMock(return_value=1)
+async def test_claim_first_time(mock_time, mock_claim):
     from handlers.daily import _claim
     p = _fake_player()
     _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 1
     assert p.tokens == 1
-    mock_db.fetch_val.assert_awaited_once()
+    mock_claim.assert_awaited_once_with(1, 1, TODAY * DAY_SECONDS, NOW, 1)
 
 
 @pytest.mark.asyncio
-@patch("handlers.daily.database", new_callable=AsyncMock)
+@patch("services.economy.claim_daily_tokens", new_callable=AsyncMock, return_value=True)
 @patch("handlers.daily.time.time", return_value=float(NOW))
-async def test_claim_streak_continues(mock_time, mock_db):
-    mock_db.fetch_val = AsyncMock(return_value=1)
+async def test_claim_streak_continues(mock_time, mock_claim):
     from handlers.daily import _claim
     p = _fake_player(last_daily_claim=(TODAY - 1) * DAY_SECONDS, daily_streak=2)
     _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 3
     assert p.tokens == 2  # cycle[2] == 2
+    mock_claim.assert_awaited_once_with(1, 3, TODAY * DAY_SECONDS, NOW, 2)
 
 
 @pytest.mark.asyncio
@@ -70,16 +69,16 @@ async def test_claim_same_day_blocked(mock_time):
 
 
 @pytest.mark.asyncio
-@patch("handlers.daily.database", new_callable=AsyncMock)
+@patch("services.economy.claim_daily_tokens", new_callable=AsyncMock, return_value=True)
 @patch("handlers.daily.time.time", return_value=float(NOW))
-async def test_claim_streak_resets_after_gap(mock_time, mock_db):
-    mock_db.fetch_val = AsyncMock(return_value=1)
+async def test_claim_streak_resets_after_gap(mock_time, mock_claim):
     from handlers.daily import _claim
     p = _fake_player(last_daily_claim=(TODAY - 3) * DAY_SECONDS, daily_streak=7)
     _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.daily_streak == 1  # пропуск — стрик сброшен
     assert p.tokens == 1  # cycle[0]
+    mock_claim.assert_awaited_once_with(1, 1, TODAY * DAY_SECONDS, NOW, 1)
 
 
 def test_reward_cycle_repeats():
@@ -90,29 +89,29 @@ def test_reward_cycle_repeats():
 
 
 @pytest.mark.asyncio
-@patch("handlers.daily.database", new_callable=AsyncMock)
+@patch("services.economy.claim_daily_tokens", new_callable=AsyncMock, return_value=True)
 @patch("handlers.daily.time.time", return_value=float(NOW))
-async def test_offline_bonus_granted(mock_time, mock_db):
-    mock_db.fetch_val = AsyncMock(return_value=1)
+async def test_offline_bonus_granted(mock_time, mock_claim):
     from handlers.daily import _claim
     hours = 7  # >= OFFLINE_BONUS_HOURS (6)
     p = _fake_player(last_idle_at=NOW - hours * 3600)
     _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.tokens == 2  # 1 + 1 оффлайн-бонус
+    mock_claim.assert_awaited_once_with(1, 1, TODAY * DAY_SECONDS, NOW, 2)
 
 
 @pytest.mark.asyncio
-@patch("handlers.daily.database", new_callable=AsyncMock)
+@patch("services.economy.claim_daily_tokens", new_callable=AsyncMock, return_value=True)
 @patch("handlers.daily.time.time", return_value=float(NOW))
-async def test_offline_bonus_denied_under_threshold(mock_time, mock_db):
-    mock_db.fetch_val = AsyncMock(return_value=1)
+async def test_offline_bonus_denied_under_threshold(mock_time, mock_claim):
     from handlers.daily import _claim
     hours = 3  # < OFFLINE_BONUS_HOURS
     p = _fake_player(last_idle_at=NOW - hours * 3600)
     _msg, credited = await _claim(p, "ru")
     assert credited is True
     assert p.tokens == 1  # без бонуса
+    mock_claim.assert_awaited_once_with(1, 1, TODAY * DAY_SECONDS, NOW, 1)
 
 
 def test_offline_seconds_online_zero():

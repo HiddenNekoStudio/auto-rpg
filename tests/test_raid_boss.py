@@ -9,6 +9,7 @@ import asyncio
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import config as cfg
 from game import raid_boss as rb
 
 
@@ -110,10 +111,15 @@ def test_award_rewards_contributors():
     with patch("game.raid_boss.RaidBossHit") as MockHit, patch("game.raid_boss.Player") as MockPlayer:
         MockHit.objects.filter.return_value.all = AsyncMock(return_value=[hit])
         MockPlayer.objects.get_or_none = AsyncMock(return_value=player)
-        run_async(rb.award, None, boss)
+        with patch("services.economy.credit_player_once", new_callable=AsyncMock, return_value=True) as credit:
+            run_async(rb.award, None, boss)
     assert boss.status == "defeated"
-    assert player.tokens > 0
-    assert player.gold > 0
+    credit.assert_awaited_once()
+    assert credit.await_args.args[:3] == (
+        1,
+        {"tokens": cfg.RAID_BOSS_KILL_TOKENS, "gold": cfg.RAID_BOSS_KILL_GOLD_BASE + cfg.RAID_BOSS_KILL_GOLD},
+        "raid_boss_reward",
+    )
 
 
 def test_tick_despawns():

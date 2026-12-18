@@ -6,6 +6,7 @@ test_arena.py — проверка арены волн:
 - смерть -> провал забега + рекорд
 """
 import time
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -124,13 +125,23 @@ async def test_process_tick_wins_wave(mock_run, mock_player, mock_battle):
     run = _fake_run(wave=1, last_tick_at=0)
     mock_battle.return_value = {"player_won": True, "hp_left": 900, "mp_left": 400}
     player = _fake_player()
-    with patch("game.quests.on_monster_defeated", AsyncMock()):
-        await process_arena_tick(None, player, run)
+    tx = MagicMock()
+    tx.fetch_one = AsyncMock(side_effect=[{"reward_key": "arena-run:1:wave:1"}, {"id": 1}])
+    tx.execute = AsyncMock()
+
+    @asynccontextmanager
+    async def fake_executor(**_kwargs):
+        yield tx
+
+    with patch("game.arena.database.get_query_executor", side_effect=fake_executor):
+        with patch("services.economy.change_balances", new_callable=AsyncMock):
+            with patch("game.quests.on_monster_defeated", AsyncMock()):
+                await process_arena_tick(None, player, run)
     assert run.wave == 2
     assert run.status == "active"
     assert run.best_wave == 1
     assert player.tokens == cfg.ARENA_TOKEN_PER_WAVE
-    assert run.update.await_count >= 1
+    assert tx.fetch_one.await_count == 2
 
 
 @pytest.mark.asyncio
