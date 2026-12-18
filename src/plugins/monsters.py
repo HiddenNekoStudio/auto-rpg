@@ -9,8 +9,10 @@ Features:
 - Regional bonuses: XP/Gold multipliers by location type
 """
 import json
+import html
 import logging
 import random
+import re
 import time
 from typing import Any
 
@@ -27,6 +29,20 @@ from plugins.base import GamePlugin, PluginMetadata
 from plugins.registry import PluginRegistry
 
 logger = logging.getLogger(__name__)
+
+
+def _encounter_markdown_to_html(text: str) -> str:
+    """Convert this module's simple *bold* markup and preserve expandable quotes."""
+    parts = re.split(r'(<blockquote expandable>|</blockquote>|\*[^*\n]+\*)', text)
+    converted = []
+    for part in parts:
+        if part in ("<blockquote expandable>", "</blockquote>"):
+            converted.append(part)
+        elif len(part) >= 2 and part.startswith("*") and part.endswith("*"):
+            converted.append(f"<b>{html.escape(part[1:-1])}</b>")
+        else:
+            converted.append(html.escape(part))
+    return "".join(converted)
 
 # DPS — единый расчёт/кэш в core/dps.py. Ре-экспорт для существующих импортов
 # (game/hunting.py делает `from plugins.monsters import invalidate_dps_cache`).
@@ -1226,7 +1242,7 @@ class MonsterEncountersPlugin(GamePlugin):
                     "", f"{player.name} vs *{monster_name}* (Lv.{monster_level}){streak_header}",
                     "",
                     f"━━━ Rounds ({round_num}) ━━━",
-                    rounds_str,
+                    f"<blockquote expandable>{rounds_str}</blockquote>",
                     "",
                     f"🏆 *YOU WIN!* -{ctime(effective_val, lang)} to level {player.level + 1}!",
                     f"💰 Gold: +{gold_reward}",
@@ -1242,7 +1258,7 @@ class MonsterEncountersPlugin(GamePlugin):
                     "", f"{player.name} vs *{monster_name}* (Ур.{monster_level}){streak_header}",
                     "",
                     f"━━━ Раунды ({round_num}) ━━━",
-                    rounds_str,
+                    f"<blockquote expandable>{rounds_str}</blockquote>",
                     "",
                     f"🏆 *ТЫ ПОБЕДИЛ!* Бонус -{ctime(effective_val, lang)} к уровню {player.level + 1}!",
                     f"💰 Золото: +{gold_reward}",
@@ -1263,7 +1279,7 @@ class MonsterEncountersPlugin(GamePlugin):
                         "", f"{player.name} vs *{monster_name}* (Lv.{monster_level}){streak_header}",
                         "",
                         f"━━━ Rounds ({round_num}) ━━━",
-                        rounds_str,
+                        f"<blockquote expandable>{rounds_str}</blockquote>",
                         "",
                         "💀 Monster got the upper hand...",
                         "🍀 *HUMAN LUCK!* You narrowly escaped — no penalty this time!",
@@ -1274,7 +1290,7 @@ class MonsterEncountersPlugin(GamePlugin):
                         "", f"{player.name} vs *{monster_name}* (Ур.{monster_level}){streak_header}",
                         "",
                         f"━━━ Раунды ({round_num}) ━━━",
-                        rounds_str,
+                        f"<blockquote expandable>{rounds_str}</blockquote>",
                         "",
                         "💀 Монстр взял верх...",
                         "🍀 *УДАЧА ЧЕЛОВЕКА!* Ты едва ускользнул — штраф отменяется!",
@@ -1309,7 +1325,7 @@ class MonsterEncountersPlugin(GamePlugin):
                         "", f"{player.name} vs *{monster_name}* (Lv.{monster_level}){streak_header}",
                         "",
                         f"━━━ Rounds ({round_num}) ━━━",
-                        rounds_str,
+                        f"<blockquote expandable>{rounds_str}</blockquote>",
                         "",
                         penalty_line,
                         f"📊 HP: {player.hp}/{player.max_hp}",
@@ -1326,7 +1342,7 @@ class MonsterEncountersPlugin(GamePlugin):
                         "", f"{player.name} vs *{monster_name}* (Ур.{monster_level}){streak_header}",
                         "",
                         f"━━━ Раунды ({round_num}) ━━━",
-                        rounds_str,
+                        f"<blockquote expandable>{rounds_str}</blockquote>",
                         "",
                         penalty_line,
                         f"📊 HP: {player.hp}/{player.max_hp}",
@@ -1383,7 +1399,7 @@ class MonsterEncountersPlugin(GamePlugin):
             await on_death(player)
 
         from bot import send_to_players
-        await send_to_players(bot, msg, player_uids=[player.uid])
+        await send_to_players(bot, _encounter_markdown_to_html(msg), player_uids=[player.uid], parse_mode="HTML")
 
         # Deferred skill XP (batch after combat to reduce DB queries)
         for _uid, skill_name in _pending_skill_xp:

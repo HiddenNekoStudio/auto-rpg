@@ -605,6 +605,11 @@ def _format_battle_rounds(rounds: list, player: Player, boss: Boss, player_hp: i
     return "\n".join(round_lines[:15])
 
 
+def _expandable_battle_rounds(rounds_text: str) -> str:
+    """Hide the detailed round log behind Telegram's expandable quote UI."""
+    return f"<blockquote expandable>{rounds_text}</blockquote>"
+
+
 async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, lang: str = "ru") -> bool:
     """
     Провести бой с боссом.
@@ -990,7 +995,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Раунды ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 "🏆 <b>НАГРАДА:</b>",
             ])
@@ -1009,7 +1014,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Rounds ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 "🏆 <b>REWARD:</b>",
             ])
@@ -1039,7 +1044,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Раунды ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 "🔄 Штрафа нет — попробуй ещё раз (босс будет с полным HP).",
             ])
@@ -1054,7 +1059,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Rounds ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 "🔄 No penalty — try again (the boss will be at full HP).",
             ])
@@ -1130,7 +1135,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Раунды ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 penalty_line,
                 f"📉 Уровень понижен до: <b>{player.level}</b>",
@@ -1155,7 +1160,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
                 f"⚔️ DPS: {player_dps} | 👹 DPS: {boss_dps}",
                 "",
                 f"━━━ Rounds ({len(rounds)}) ━━━",
-                rounds_str,
+                _expandable_battle_rounds(rounds_str),
                 "",
                 penalty_line,
                 f"📉 Level reduced to: <b>{player.level}</b>",
@@ -1169,7 +1174,7 @@ async def resolve_battle(bot, player: Player, boss: Boss, forced: bool = False, 
         player.state_context = json_module.dumps(state_ctx)
         await player.update(_columns=["state_context"])
     
-    await send_to_players(bot, msg, player_uids=[player.uid])
+    await send_to_players(bot, msg, player_uids=[player.uid], parse_mode="HTML")
     return outcome
 
 

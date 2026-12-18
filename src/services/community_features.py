@@ -7,7 +7,7 @@ import random
 import time
 
 import sqlalchemy as sa
-from telegram import Bot
+from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup
 
 from core.event_bus import EventType, GameEvent, event_bus
 from db import ClanMember, database
@@ -56,6 +56,17 @@ async def notify(uid: int, text: str, reply_markup=None, parse_mode: str | None 
     except Exception as exc:
         log.info("Community notification failed for uid=%s: %s", uid, exc)
         return False
+
+
+def activity_markup(destination: str) -> InlineKeyboardMarkup:
+    """One-tap navigation buttons for event and season announcements."""
+    labels = {
+        "season": ("🏆 Открыть /season", "season_open"),
+        "event": ("📣 Открыть /event", "event_open"),
+        "clanmission": ("🏰 Открыть /clanmission", "clanmission_open"),
+    }
+    label, callback_data = labels[destination]
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data=callback_data)]])
 
 
 async def _active_season():
@@ -356,7 +367,8 @@ async def event_expiry_loop() -> None:
             for event in expired:
                 await database.execute("UPDATE admin_events SET status='ended' WHERE id=:id AND status='active'",
                                        {"id": event["id"]})
-                await broadcast(f"⏹ <b>Событие завершено:</b> {html.escape(event['title'])}")
+                await broadcast(f"⏹ <b>Событие завершено:</b> {html.escape(event['title'])}",
+                                reply_markup=activity_markup("event"))
                 await audit(0, 0, "event_ended", {"event_id": event["id"], "title": event["title"]})
             expired_season = await database.fetch_val(
                 "SELECT id FROM game_seasons WHERE status='active' AND ends_at<=:now ORDER BY id DESC LIMIT 1",
@@ -439,7 +451,8 @@ async def start_season(name: str, duration_hours: int, actor_uid: int) -> dict:
         ).params(name=name[:80], start=now, end=now + duration_hours * 3600,
                  admin=actor_uid, now=now))
     await audit(actor_uid, 0, "season_started", {"id": row["id"], "name": name, "automatic": actor_uid == 0})
-    await broadcast(f"🏆 <b>Начался новый сезон: {html.escape(name)}</b> · длительность {duration_hours} ч.")
+    await broadcast(f"🏆 <b>Начался новый сезон: {html.escape(name)}</b> · длительность {duration_hours} ч.",
+                    reply_markup=activity_markup("season"))
     return {"id": row["id"], "name": name, "starts_at": now, "ends_at": now + duration_hours * 3600}
 
 
@@ -462,7 +475,8 @@ async def ensure_active_season() -> dict | None:
         created = {"id": row["id"], "name": name}
     if created:
         await audit(0, 0, "season_started", {**created, "automatic": True})
-        await broadcast(f"🏆 <b>Автоматически начался сезон: {html.escape(created['name'])}</b> · 7 дней.")
+        await broadcast(f"🏆 <b>Автоматически начался сезон: {html.escape(created['name'])}</b> · 7 дней.",
+                        reply_markup=activity_markup("season"))
     return created
 
 
@@ -490,15 +504,16 @@ async def generate_scheduled_event() -> dict | None:
     if created:
         await audit(0, 0, "event_started", {**created, "automatic": True})
         await broadcast(f"✨ <b>Автоматическое событие: {html.escape(created['title'])}</b>\n"
-                        f"{html.escape(created['message'])}\n×2 · 6 часов.")
+                        f"{html.escape(created['message'])}\n×2 · 6 часов.",
+                        reply_markup=activity_markup("event"))
     return created
 
 
-async def broadcast(text: str) -> None:
+async def broadcast(text: str, reply_markup=None) -> None:
     if _bot is None:
         return
     from bot import send_to_players
-    await send_to_players(_bot, text, parse_mode="HTML")
+    await send_to_players(_bot, text, parse_mode="HTML", reply_markup=reply_markup)
 
 
 async def stop_events(actor_uid: int) -> int:
@@ -510,7 +525,8 @@ async def stop_events(actor_uid: int) -> int:
     for row in rows:
         await audit(actor_uid, 0, "event_stopped", {"id": row["id"], "title": row["title"]})
     if rows:
-        await broadcast("⏹ <b>Текущие временные события завершены администратором.</b>")
+        await broadcast("⏹ <b>Текущие временные события завершены администратором.</b>",
+                        reply_markup=activity_markup("event"))
     return len(rows)
 
 
@@ -561,5 +577,6 @@ async def end_season(actor_uid: int) -> tuple[bool, str]:
         {"rank": rank + 1, "clan_id": winner["clan_id"], "score": winner["score"], "gold": clan_rewards[rank]}
         for rank, winner in enumerate(clan_winners)]})
     await broadcast(f"🏁 <b>Сезон «{html.escape(season['name'])}» завершён!</b> "
-                    f"Все участники получили {PARTICIPATION_TOKENS} токенов; топ-3 получили призы 30, 20 и 10 токенов.")
+                    f"Все участники получили {PARTICIPATION_TOKENS} токенов; топ-3 получили призы 30, 20 и 10 токенов.",
+                    reply_markup=activity_markup("season"))
     return True, f"Сезон «{season['name']}» завершён; участников награждено: {len(participants)}."
