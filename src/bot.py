@@ -9,6 +9,7 @@ bot.py - Telegram AutoRPG
 
 import asyncio
 import logging
+import os
 from pathlib import Path
 
 from telegram import Bot
@@ -310,9 +311,19 @@ def main():
     from core.shutdown import GracefulShutdown, HealthChecker
     from handlers import admin, alignment, community, hunting, jobs, listeners, maps, user
 
+    # Compose expands disabled VPN proxy variables to empty strings. HTTPX
+    # treats an empty proxy URL as invalid, so remove blank proxy variables to
+    # make its normal direct-connection behavior apply.
+    for proxy_env in (
+        "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+        "http_proxy", "https_proxy", "all_proxy",
+    ):
+        if not os.environ.get(proxy_env, "").strip():
+            os.environ.pop(proxy_env, None)
+
     builder = ApplicationBuilder().token(cfg.TELEGRAM_TOKEN)
 
-    proxy_url = cfg.TELEGRAM_PROXY
+    proxy_url = cfg.TELEGRAM_PROXY or None
     from telegram.request import HTTPXRequest
 
     # PTB keeps getUpdates on a separate request instance.  Configure it for
