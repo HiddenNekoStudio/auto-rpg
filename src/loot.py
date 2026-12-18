@@ -39,6 +39,8 @@ async def get_item(player: Player) -> tuple[dict, str, bool]:
         from plugins.monsters import invalidate_dps_cache as plugin_invalidate
         plugin_invalidate(player.uid)
         core_invalidate(player.uid)
+        from services.community_features import audit
+        await audit(0, player.uid, "equipment_gained", {"slot": slot_name, "item": item})
     
     if is_rare_drop(item):
         from game.quests import on_rare_drop
