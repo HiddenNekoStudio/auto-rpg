@@ -134,10 +134,15 @@ async def tick(bot=None) -> int:
         if spawned:
             logging.info("Raid boss spawned: %s lvl %s", spawned.name, spawned.level)
             if bot:
+                from telegram import InlineKeyboardButton, InlineKeyboardMarkup
                 from bot import send_to_players
+                keyboard = InlineKeyboardMarkup([[
+                    InlineKeyboardButton("⚔️ Открыть /raid", callback_data="raid_menu")
+                ]])
                 await send_to_players(
                     bot, f"🌍 <b>Появился мировой рейд-босс!</b>\n{spawned.name} · уровень {spawned.level}\n"
-                         "Участвуйте в рейде — награды получат все внесшие вклад.", parse_mode="HTML")
+                         "Участвуйте в рейде — награды получат все внесшие вклад.",
+                    parse_mode="HTML", reply_markup=keyboard)
         return 0
     try:
         if now >= boss.despawn_at:
