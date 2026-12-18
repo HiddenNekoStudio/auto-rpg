@@ -332,6 +332,40 @@ async def cmd_market(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await database.execute(
         "UPDATE market_listings SET status='expired' WHERE status='active' AND expires_at<=:now",
         {"now": int(time.time())})
+    if context.args and context.args[0].lower() == "cancel":
+        try:
+            listing_id = int(context.args[1])
+        except (ValueError, IndexError):
+            await update.message.reply_text("Формат: /market cancel <ID лота>")
+            return
+        row = await database.fetch_one(
+            "UPDATE market_listings SET status='cancelled' WHERE id=:id AND seller_uid=:uid "
+            "AND status='active' RETURNING id,gem_row_id",
+            {"id": listing_id, "uid": uid})
+        if not row:
+            await update.message.reply_text("Активный лот не найден.")
+            return
+        await community.audit(uid, 0, "market_listing_cancelled", {"listing_id": row["id"], "gem_id": row["gem_row_id"]})
+        await update.message.reply_text(f"Лот #{row['id']} снят; камень снова доступен в инвентаре.")
+        return
+    if context.args and context.args[0].lower() == "history":
+        rows = await database.fetch_all(
+            "SELECT id,gem_row_id,price_gold,status,created_at FROM market_listings "
+            "WHERE seller_uid=:uid OR buyer_uid=:uid ORDER BY id DESC LIMIT 10", {"uid": uid})
+        offers = await database.fetch_all(
+            "SELECT id,gem_row_id,gold_requested,status,created_at FROM trade_offers "
+            "WHERE sender_uid=:uid OR recipient_uid=:uid ORDER BY id DESC LIMIT 10", {"uid": uid})
+        history = [(r["created_at"], f"Рынок #{r['id']} · камень #{r['gem_row_id']} · "
+                    f"{r['price_gold']} золота · {r['status']}") for r in rows]
+        history.extend((r["created_at"], f"Обмен #{r['id']} · камень #{r['gem_row_id']} · "
+                       f"{r['gold_requested']} золота · {r['status']}") for r in offers)
+        history.sort(reverse=True)
+        if not history:
+            await update.message.reply_text("История сделок пока пуста.")
+            return
+        await update.message.reply_text("🧾 <b>Последние сделки</b>\n" + "\n".join(
+            line for _, line in history[:10]), parse_mode="HTML")
+        return
     if context.args and context.args[0].lower() == "sell":
         try:
             gem_id, price = int(context.args[1]), int(context.args[2])

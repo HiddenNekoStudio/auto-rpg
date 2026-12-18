@@ -40,6 +40,7 @@ graphify-out/
 src/graphify-out
 *.log
 logs/
+backups/
 
 # === OS / редакторы ===
 .DS_Store

@@ -169,6 +169,8 @@ async def process_dungeon_tick(bot, player: Player, run: DungeonRun) -> None:
         return
 
     data["kills"] = data.get("kills", 0) + 1
+    from services.progression import grant_material_once
+    await grant_material_once(player.uid, 1, f"dungeon:{run.id}:floor:{floor}", "dungeon_room")
     lang = player.lang or "ru"
     name_key = monster["name_en"] if lang == "en" else monster["name"]
     monsters = data.setdefault("monsters", {})

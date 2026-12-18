@@ -8,6 +8,7 @@ handlers/admin.py — скрытые административные коман
 import asyncio
 import logging
 import random
+import time
 from datetime import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -161,8 +162,12 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     _panel = "*Панель администратора*" if lang != "en" else "*Admin Panel*"
 
     if action == "adm_season_end":
-        from services.community_features import end_season
-        _, message = await end_season(query.from_user.id)
+        from services.community_features import end_season, ensure_active_season
+        ended, message = await end_season(query.from_user.id)
+        if ended:
+            next_season = await ensure_active_season()
+            if next_season:
+                message += f" Автоматически запущен следующий сезон: {next_season['name']} (7 дней)."
         await safe_edit(query, message, reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(_back, callback_data="adm_panel")
         ]]))
@@ -177,16 +182,29 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         return
 
     if action == "adm_community":
+        from db import database
+        now = int(time.time())
+        season = await database.fetch_one(
+            "SELECT name,ends_at FROM game_seasons WHERE status='active' ORDER BY id DESC LIMIT 1")
+        events = await database.fetch_all(
+            "SELECT title,effect,ends_at FROM admin_events WHERE status='active' AND starts_at<=:now "
+            "AND ends_at>:now ORDER BY ends_at", {"now": now})
+        season_text = (f"Активный сезон: {season['name']} · до конца {max(0, season['ends_at']-now)//3600} ч."
+                       if season else "Сезон: ожидает автоматического запуска.")
+        event_text = ("\n".join(f"• {event['title']} ({event['effect']}) · "
+                                 f"{max(0,event['ends_at']-now)//3600} ч." for event in events)
+                      if events else "События: сейчас нет активных.")
         text = (
-            "*Сообщество и временные события*\n\n"
-            "/admin\\_season <часы> <название> — начать сезон\n"
-            "/admin\\_season end — завершить сезон и выдать награды\n"
-            "/admin\\_clanmission <kill|boss|xp> <цель> [часы] — выдать задание кланам\n"
-            "/admin\\_event\\_create <часы> <название> | <сообщение> — запустить событие\n"
-            "/admin\\_event\\_stop — завершить события\n"
+            "Сообщество и временные события\n\n"
+            f"{season_text}\n{event_text}\n\n"
+            "/admin_season <часы> <название> — начать сезон\n"
+            "/admin_season end — завершить сезон и выдать награды\n"
+            "/admin_clanmission <kill|boss|xp> <цель> [часы] — выдать задание кланам\n"
+            "/admin_event_create <часы> [xp|gold|message] <название> | <сообщение>\n"
+            "/admin_event_stop — завершить события\n"
             "/audit [ID игрока] [количество] — журнал"
         )
-        await safe_edit(query, text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup([
+        await safe_edit(query, text, reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("Завершить сезон", callback_data="adm_season_end"),
              InlineKeyboardButton("Остановить события", callback_data="adm_event_stop")],
             [InlineKeyboardButton(_back, callback_data="adm_panel")],

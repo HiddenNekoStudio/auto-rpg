@@ -11,6 +11,7 @@ import json
 import logging
 import time
 
+import sqlalchemy as sa
 import config as cfg
 from db import ArenaRun, Player, database
 from game.hunting import auto_resolve_hunt_battle, calc_hunt_reward, generate_hunt_monster, make_miniboss
@@ -149,28 +150,48 @@ async def process_arena_tick(bot, player: Player, run: ArenaRun) -> None:
     player.nextxp = max(player.currentxp + 1, player.nextxp - xp)
     player.gold += gold
     player.tokens = (player.tokens or 0) + cfg.ARENA_TOKEN_PER_WAVE
-    try:
-        from core.event_bus import emit_monster_defeated
-        name_key = monster["name_en"] if (player.lang or "ru") == "en" else monster["name"]
-        # Квесты: ping для QuestService (без уведомления).
-        await emit_monster_defeated(player.uid, 0, 0, 0, monster.get("id", name_key), quest_ping=True)
-        from game.quests import on_monster_defeated
-        # Петы + достижения (квесты — через QuestService/события).
-        await on_monster_defeated(player, monster.get("id", name_key))
-    except Exception as e:
-        logger.debug("Quest progress error (arena): %s", e)
-
+    from services.economy import change_balances
+    async with database.get_query_executor(transactional=True) as tx:
+        receipt = await tx.fetch_one(sa.text(
+            "INSERT INTO reward_receipts (reward_key,player_uid,reason,payload,created_at) "
+            "VALUES (:key,:uid,'arena_wave',:payload,:now) "
+            "ON CONFLICT (reward_key) DO NOTHING RETURNING reward_key"
+        ).params(
+            key=f"arena-run:{run.id}:wave:{wave}", uid=player.uid,
+            payload=json.dumps({"gold": gold, "tokens": cfg.ARENA_TOKEN_PER_WAVE, "xp": xp}), now=now,
+        ))
+        if not receipt:
+            return
+        progressed = await tx.fetch_one(sa.text(
+            "UPDATE arena_runs SET data=:data,wave=:next_wave,best_wave=:best_wave,last_tick_at=:now "
+            "WHERE id=:run_id AND player_uid=:uid AND status='active' AND wave=:wave RETURNING id"
+        ).params(
+            data=json.dumps(data, ensure_ascii=False), next_wave=wave + 1,
+            best_wave=max(run.best_wave, wave), now=now, run_id=run.id, uid=player.uid, wave=wave,
+        ))
+        if not progressed:
+            # Roll back the receipt too: a stale tick must never consume the reward key.
+            raise RuntimeError(f"Arena run {run.id} advanced concurrently")
+        await change_balances(tx, player.uid, {"gold": gold, "tokens": cfg.ARENA_TOKEN_PER_WAVE})
+        await tx.execute(
+            sa.text(
+                "UPDATE users SET nextxp = CASE WHEN nextxp - :xp > currentxp + 1 THEN nextxp - :xp ELSE currentxp + 1 END, "
+                "monster_kills = monster_kills + 1 WHERE uid = :uid"
+            ).params(xp=xp, uid=player.uid)
+        )
     run.last_tick_at = now
     run.wave = wave + 1
     run.best_wave = max(run.best_wave, wave)
-    await _save(run, data, extra_cols=["hp", "mp"])
+    run.data = json.dumps(data, ensure_ascii=False)
     await player.update(_columns=["hp", "mp"])
-    await database.execute(
-        "UPDATE users SET nextxp = CASE WHEN nextxp - :xp > currentxp + 1 THEN nextxp - :xp ELSE currentxp + 1 END, "
-        "gold = gold + :gold, tokens = tokens + :tok, "
-        "monster_kills = monster_kills + 1 WHERE uid = :uid",
-        {"xp": xp, "gold": gold, "tok": cfg.ARENA_TOKEN_PER_WAVE, "uid": player.uid},
-    )
+    try:
+        from core.event_bus import emit_monster_defeated
+        name_key = monster["name_en"] if (player.lang or "ru") == "en" else monster["name"]
+        await emit_monster_defeated(player.uid, 0, 0, 0, monster.get("id", name_key), quest_ping=True)
+        from game.quests import on_monster_defeated
+        await on_monster_defeated(player, monster.get("id", name_key))
+    except Exception as e:
+        logger.debug("Quest progress error (arena): %s", e)
     await _notify(bot, player, "wave", monster, data)
 
 

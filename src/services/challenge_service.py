@@ -7,6 +7,7 @@ game/challenge.py — дуэли между игроками
 """
 import random
 
+import sqlalchemy as sa
 import config as cfg
 from bot import ctime
 from db import Player, database
@@ -329,18 +330,19 @@ async def challenge_opp(player: Player, opp: Player | None = None) -> tuple[str,
 
     # Атомарные инкременты вместо снапшота — не теряем изменения от гонок
     async def _duel_stats(u, *, win: bool, xp_reduction: int, xp_penalty: int, gold_delta: int):
-        if win:
-            await database.execute(
-                "UPDATE users SET nextxp = CASE WHEN nextxp - :red > currentxp + 1 THEN nextxp - :red ELSE currentxp + 1 END, "
-                "wins = wins + 1, gold = gold + :gold WHERE uid = :uid",
-                {"red": xp_reduction, "gold": gold_delta, "uid": u},
-            )
-        else:
-            await database.execute(
-                "UPDATE users SET nextxp = nextxp + :pen, totalxplost = totalxplost + :pen, "
-                "loss = loss + 1 WHERE uid = :uid",
-                {"pen": xp_penalty, "uid": u},
-            )
+        from services.economy import change_balances
+        async with database.get_query_executor(transactional=True) as tx:
+            await change_balances(tx, u, {"gold": gold_delta})
+            if win:
+                await tx.execute(sa.text(
+                    "UPDATE users SET nextxp = CASE WHEN nextxp - :red > currentxp + 1 THEN nextxp - :red ELSE currentxp + 1 END, "
+                    "wins = wins + 1 WHERE uid = :uid"
+                ).params(red=xp_reduction, uid=u))
+            else:
+                await tx.execute(sa.text(
+                    "UPDATE users SET nextxp = nextxp + :pen, totalxplost = totalxplost + :pen, "
+                    "loss = loss + 1 WHERE uid = :uid"
+                ).params(pen=xp_penalty, uid=u))
 
     await _duel_stats(
         player.uid, win=(player_val >= opp_val),

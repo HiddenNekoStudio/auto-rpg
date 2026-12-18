@@ -7,6 +7,7 @@ game/clan_bosses.py — клановые боссы
 import logging
 import time
 
+import sqlalchemy as sa
 import config as cfg
 from db import Clan, ClanBoss, ClanBossHit, ClanMember, Player, database
 
@@ -75,55 +76,66 @@ async def _contribute(boss: ClanBoss, now: int) -> None:
 
 async def _award(bot, boss: ClanBoss) -> None:
     """Раздать награды вкладчикам и XP клану."""
+    now = int(time.time())
+    rewards: list[tuple[int, int]] = []
+    from services.economy import change_balances
+    async with database.get_query_executor(transactional=True) as tx:
+        # Claim the boss in the same transaction as payouts. Concurrent ticks
+        # lose this conditional update; errors roll the claim back for retry.
+        claimed = await tx.fetch_one(sa.text(
+            "UPDATE clan_bosses SET status='defeated',rewards_processed_at=:now "
+            "WHERE id=:id AND status='active' AND rewards_processed_at=0 RETURNING id"
+        ).params(now=now, id=boss.id))
+        if not claimed:
+            return
+
+        hits = await tx.fetch_all(sa.text(
+            "SELECT player_uid,damage FROM clan_boss_hits WHERE clan_boss_id=:boss_id AND damage>0"
+        ).params(boss_id=boss.id))
+        total = sum(int(hit["damage"]) for hit in hits) or 1
+        for hit in hits:
+            uid = int(hit["player_uid"])
+            exists = await tx.fetch_one(sa.text("SELECT uid FROM users WHERE uid=:uid").params(uid=uid))
+            if not exists:
+                continue
+            gold = cfg.CLAN_BOSS_KILL_GOLD_BASE + int(cfg.CLAN_BOSS_KILL_GOLD * int(hit["damage"]) / total)
+            await change_balances(tx, uid, {"tokens": cfg.CLAN_BOSS_KILL_TOKENS, "gold": gold})
+            rewards.append((uid, gold))
+
+        clan_row = await tx.fetch_one(sa.text(
+            "UPDATE clans SET xp=xp+:xp WHERE id=:clan_id RETURNING xp,level"
+        ).params(xp=cfg.CLAN_BOSS_CLAN_XP, clan_id=boss.clan_id))
+        if clan_row:
+            clan_xp = int(clan_row["xp"])
+            clan_level = int(clan_row["level"])
+            while clan_xp >= _clan_xp_to_next(clan_level):
+                clan_xp -= _clan_xp_to_next(clan_level)
+                clan_level += 1
+            await tx.execute(sa.text(
+                "UPDATE clans SET xp=:xp,level=:level WHERE id=:clan_id"
+            ).params(xp=clan_xp, level=clan_level, clan_id=boss.clan_id))
+
     boss.status = "defeated"
-    await boss.update(_columns=["status"])
-    hits = await ClanBossHit.objects.filter(
-        clan_boss_id=boss.id, damage__gt=0
-    ).all()
-    total = sum(h.damage for h in hits) or 1
-    uids = []
-    for h in hits:
-        player = await Player.objects.get_or_none(uid=h.player_uid)
-        if not player:
-            continue
-        gold = cfg.CLAN_BOSS_KILL_GOLD_BASE + int(cfg.CLAN_BOSS_KILL_GOLD * h.damage / total)
-        player.tokens = (player.tokens or 0) + cfg.CLAN_BOSS_KILL_TOKENS
-        player.gold += gold
-        await database.execute(
-            "UPDATE users SET tokens = tokens + :tok, gold = gold + :gold WHERE uid = :uid",
-            {"tok": cfg.CLAN_BOSS_KILL_TOKENS, "gold": gold, "uid": player.uid},
-        )
-        uids.append(player.uid)
-
-    clan = await Clan.objects.get_or_none(id=boss.clan_id)
-    if clan:
-        clan.xp += cfg.CLAN_BOSS_CLAN_XP
-        while clan.xp >= _clan_xp_to_next(clan.level):
-            clan.xp -= _clan_xp_to_next(clan.level)
-            clan.level += 1
-        await clan.update(_columns=["xp", "level"])
-
-    if uids and bot:
+    boss.rewards_processed_at = now
+    if rewards and bot:
         from bot import send_to_players
-        try:
-            for uid in uids:
-                p = await Player.objects.get_or_none(uid=uid)
-                lang = (p.lang or "ru") if p else "ru"
+        for uid, gold in rewards:
+            try:
+                player = await Player.objects.get_or_none(uid=uid)
+                lang = (player.lang or "ru") if player else "ru"
                 if lang == "en":
-                    text = (
-                        f"👹 <b>Clan boss defeated!</b>\n"
-                        f"<b>{boss.name}</b> fell!\n"
+                    message = (
+                        f"👹 <b>Clan boss defeated!</b>\n<b>{boss.name}</b> fell!\n"
                         f"🎁 Reward: +{cfg.CLAN_BOSS_KILL_TOKENS}🪙, +{gold}💰"
                     )
                 else:
-                    text = (
-                        f"👹 <b>Клановый босс побеждён!</b>\n"
-                        f"<b>{boss.name}</b> пал!\n"
+                    message = (
+                        f"👹 <b>Клановый босс побеждён!</b>\n<b>{boss.name}</b> пал!\n"
                         f"🎁 Награда: +{cfg.CLAN_BOSS_KILL_TOKENS}🪙, +{gold}💰"
                     )
-                await send_to_players(bot, text, player_uids=[uid], parse_mode="HTML")
-        except Exception as e:
-            logging.error("Clan boss award notify error: %s", e)
+                await send_to_players(bot, message, player_uids=[uid], parse_mode="HTML")
+            except Exception as e:
+                logging.error("Clan boss award notify error uid=%s: %s", uid, e)
 
 
 async def tick(bot=None) -> int:
