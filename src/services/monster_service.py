@@ -191,6 +191,15 @@ async def encounter_one(bot: Bot, player: Player, monster: str, monster_level: i
         if has_prestige_gold_bonus(player):
             gold_reward = int(gold_reward * get_prestige_gold_multiplier(player))
 
+        # Admin XP/gold events affect real payouts at the reward source.
+        from services.community_features import active_multiplier
+        xp_multiplier = await active_multiplier("xp")
+        if xp_multiplier > 1:
+            extra_xp = min(effective_val * (xp_multiplier - 1), max(0, player.nextxp - player.currentxp - 1))
+            player.nextxp = max(player.currentxp + 1, player.nextxp - extra_xp)
+            effective_val += extra_xp
+        gold_reward *= await active_multiplier("gold")
+
         player.gold += gold_reward
 
         # Квесты: id монстра для QuestService (target matching по виду).

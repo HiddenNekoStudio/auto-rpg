@@ -7,6 +7,7 @@ bot.py - Telegram AutoRPG
     python bot.py
 """
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 # Глобальный экземпляр бота (доступен после старта)
 _bot_instance: Bot | None = None
+_community_expiry_task: asyncio.Task | None = None
 
 def get_bot() -> Bot | None:
     """Получить экземпляр бота. Возвращает None до старта."""
@@ -140,7 +142,7 @@ def init_db():
 
 async def post_init(app: Application) -> None:
     """Вызывается после старта бота — подключаем БД, задаём команды и запускаем циклы."""
-    global _bot_instance
+    global _bot_instance, _community_expiry_task
     from db import database
     from game.activity import reconcile_stale_activities
     from game.bosses import init_bosses
@@ -194,6 +196,10 @@ async def post_init(app: Application) -> None:
         BotCommand("trades", "Предложения обмена"),
         BotCommand("notify", "Настройки уведомлений"),
         BotCommand("event", "Активные события"),
+        BotCommand("contracts", "Контракты недели"),
+        BotCommand("inbox", "Награды в почте"),
+        BotCommand("market", "Рынок камней"),
+        BotCommand("clanseason", "Клановый рейтинг"),
     ]
     _en_cmds = [
         BotCommand("start",   "Main menu"),
@@ -213,6 +219,10 @@ async def post_init(app: Application) -> None:
         BotCommand("trades", "Trade offers"),
         BotCommand("notify", "Notification settings"),
         BotCommand("event", "Active events"),
+        BotCommand("contracts", "Weekly contracts"),
+        BotCommand("inbox", "Reward inbox"),
+        BotCommand("market", "Gem market"),
+        BotCommand("clanseason", "Clan leaderboard"),
     ]
     for cmds, lang in ((_ru_cmds, "ru"), (_en_cmds, "en")):
         try:
@@ -232,7 +242,6 @@ async def post_init(app: Application) -> None:
     from services.community_features import event_expiry_loop
     from services.community_features import init as init_community_features
     await init_community_features(app.bot)
-    app.create_task(event_expiry_loop(), name="community-event-expiry")
 
     # Сервис прогресса квестов: подписывается на события EventBus
     # (monster_defeated / boss_defeated / xp_gained) и атомарно двигает прогресс.
@@ -256,9 +265,23 @@ async def post_init(app: Application) -> None:
     from loops import start_loops
     await start_loops(app)
 
+    # post_init runs before Application.start(); app.create_task() here triggers
+    # a PTB warning. Manage this long-lived task directly and stop it in post_shutdown.
+    if _community_expiry_task is None or _community_expiry_task.done():
+        _community_expiry_task = asyncio.create_task(event_expiry_loop(), name="community-event-expiry")
+
 
 async def post_shutdown(app: Application) -> None:
     """Вызывается при завершении — отключаем БД."""
+    global _community_expiry_task
+    if _community_expiry_task is not None:
+        _community_expiry_task.cancel()
+        try:
+            await _community_expiry_task
+        except asyncio.CancelledError:
+            pass
+        finally:
+            _community_expiry_task = None
     from health import set_db_connected
     set_db_connected(False)
     from db import database

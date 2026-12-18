@@ -653,6 +653,11 @@ async def finish_hunt(bot, player) -> dict:
         total_xp = int(total_xp * dur_bonus * survive_bonus)
         total_gold = int(total_gold * dur_bonus * survive_bonus)
 
+    if survived:
+        from services.community_features import active_multiplier
+        total_xp *= await active_multiplier("xp")
+        total_gold *= await active_multiplier("gold")
+
     if total_xp > 0:
         player.nextxp = max(player.currentxp + 1, player.nextxp - total_xp)
         summary["xp_granted"] = total_xp

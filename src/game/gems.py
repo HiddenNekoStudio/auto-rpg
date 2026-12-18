@@ -8,6 +8,7 @@ JSON предмета (item["socketed"]) хранит только gem_id для
 """
 import json
 import random
+import time
 from functools import lru_cache
 
 try:
@@ -82,10 +83,17 @@ def free_sockets(item: dict) -> int:
 
 async def list_inventory(player_uid: int) -> list:
     """Камни в инвентаре (не вставленные), новые первыми."""
-    from db import PlayerGem
-    return await PlayerGem.objects.filter(
+    from db import PlayerGem, database
+    inventory = await PlayerGem.objects.filter(
         player_uid=player_uid, equipped=False
     ).order_by("-id").all()
+    if not inventory:
+        return []
+    listed = await database.fetch_all(
+        "SELECT gem_row_id FROM market_listings WHERE seller_uid=:uid AND status='active' AND expires_at>:now",
+        {"uid": player_uid, "now": int(time.time())})
+    listed_ids = {row["gem_row_id"] for row in listed}
+    return [gem for gem in inventory if gem.id not in listed_ids]
 
 
 async def apply_gem(owner, slot: str, gem_row_id: int | None = None) -> tuple[bool, str]:
@@ -114,8 +122,10 @@ async def apply_gem(owner, slot: str, gem_row_id: int | None = None) -> tuple[bo
     # Атомарно «забираем» камень: двойное нажатие вставит его только один раз
     claimed = await database.fetch_val(
         "UPDATE player_gems SET equipped = TRUE, slot = :slot, socket_idx = :idx "
-        "WHERE id = :id AND player_uid = :uid AND equipped = FALSE RETURNING 1",
-        {"slot": slot, "idx": idx, "id": gem_row_id, "uid": owner.uid},
+        "WHERE id = :id AND player_uid = :uid AND equipped = FALSE "
+        "AND NOT EXISTS (SELECT 1 FROM market_listings ml WHERE ml.gem_row_id=player_gems.id "
+        "AND ml.status='active' AND ml.expires_at>:now) RETURNING 1",
+        {"slot": slot, "idx": idx, "id": gem_row_id, "uid": owner.uid, "now": int(time.time())},
     )
     if not claimed:
         return False, "no_gem"

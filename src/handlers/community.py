@@ -3,6 +3,7 @@ import html
 import time
 
 import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
@@ -37,7 +38,11 @@ async def cmd_admin_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     args = context.args
     if args and args[0].lower() == "end":
-        _, message = await community.end_season(update.effective_user.id)
+        ended, message = await community.end_season(update.effective_user.id)
+        if ended:
+            next_season = await community.ensure_active_season()
+            if next_season:
+                message += f" Автоматически запущен следующий сезон: «{next_season['name']}» (7 дней)."
         await update.message.reply_text(message)
         return
     try:
@@ -47,21 +52,11 @@ async def cmd_admin_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except (ValueError, IndexError):
         await update.message.reply_text("Формат: /admin_season <часы> <название> или /admin_season end")
         return
-    now = int(time.time())
-    existing = await database.fetch_one(
-        "SELECT ends_at FROM game_seasons WHERE status='active' ORDER BY id DESC LIMIT 1")
-    if existing and existing["ends_at"] > now:
-        await update.message.reply_text("Сначала завершите текущий сезон: /admin_season end")
+    try:
+        await community.start_season(name, hours, update.effective_user.id)
+    except ValueError as exc:
+        await update.message.reply_text(str(exc))
         return
-    if existing:
-        await community.end_season(update.effective_user.id)
-    row = await database.fetch_one(
-        "INSERT INTO game_seasons (name,starts_at,ends_at,status,created_by,created_at) "
-        "VALUES (:name,:start,:end,'active',:admin,:now) RETURNING id",
-        {"name": name[:80], "start": now, "end": now + hours * 3600,
-         "admin": update.effective_user.id, "now": now})
-    await community.audit(update.effective_user.id, 0, "season_started", {"id": row["id"], "name": name})
-    await community.broadcast(f"🏆 <b>Начался новый сезон: {html.escape(name)}</b> · длительность {hours} ч.")
     await update.message.reply_text(f"Сезон «{name}» запущен на {hours} ч.")
 
 
@@ -133,6 +128,10 @@ async def cmd_trade(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not recipient or not gem:
         await update.message.reply_text("Игрок или свободный камень не найден.")
         return
+    listed = await database.fetch_val("SELECT 1 FROM market_listings WHERE gem_row_id=:id AND status='active'", {"id": gem_id})
+    if listed:
+        await update.message.reply_text("Этот камень выставлен на рынок.")
+        return
     now = int(time.time())
     offer = await database.fetch_one(
         "INSERT INTO trade_offers (sender_uid,recipient_uid,gem_row_id,gold_requested,status,created_at,expires_at) "
@@ -173,19 +172,19 @@ async def callback_trade(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "SELECT * FROM trade_offers WHERE id=:id AND status='pending' FOR UPDATE").params(id=offer_id))
             if not locked or locked["expires_at"] <= now:
                 raise ValueError("Предложение истекло или уже обработано.")
-            paid = await tx.fetch_one(sa.text(
-                "UPDATE users SET gold=gold-:gold WHERE uid=:uid AND gold>=:gold RETURNING uid"
-            ).params(gold=locked["gold_requested"], uid=query.from_user.id))
-            if not paid:
+            from services.economy import change_balances
+            try:
+                await change_balances(tx, query.from_user.id, {"gold": -locked["gold_requested"]})
+            except ValueError:
                 raise ValueError("Недостаточно золота.")
             moved = await tx.fetch_one(sa.text(
                 "UPDATE player_gems SET player_uid=:recipient WHERE id=:gem AND player_uid=:sender "
-                "AND equipped=FALSE RETURNING id"
-            ).params(recipient=query.from_user.id, gem=locked["gem_row_id"], sender=locked["sender_uid"]))
+                "AND equipped=FALSE AND NOT EXISTS (SELECT 1 FROM market_listings ml "
+                "WHERE ml.gem_row_id=player_gems.id AND ml.status='active' AND ml.expires_at>:now) RETURNING id"
+            ).params(recipient=query.from_user.id, gem=locked["gem_row_id"], sender=locked["sender_uid"], now=now))
             if not moved:
                 raise ValueError("Камень уже недоступен для обмена.")
-            await tx.execute(sa.text("UPDATE users SET gold=gold+:gold WHERE uid=:uid").params(
-                gold=locked["gold_requested"], uid=locked["sender_uid"]))
+            await change_balances(tx, locked["sender_uid"], {"gold": locked["gold_requested"]})
             await tx.execute(sa.text("UPDATE trade_offers SET status='completed',completed_at=:now WHERE id=:id").params(
                 now=now, id=offer_id))
     except ValueError as exc:
@@ -238,21 +237,27 @@ async def cmd_admin_event_create(update: Update, context: ContextTypes.DEFAULT_T
     try:
         hours_text, body = update.message.text.partition(" ")[2].split(maxsplit=1)
         hours = int(hours_text)
+        effect = "message"
+        if body.split(maxsplit=1)[0].lower() in {"xp", "gold", "message"}:
+            effect, body = body.split(maxsplit=1)
+            effect = effect.lower()
         title, message = body.split("|", 1)
         title, message = title.strip(), message.strip()
         if not 1 <= hours <= 168 or not title or not message:
             raise ValueError
     except ValueError:
-        await update.message.reply_text("Формат: /admin_event_create <часы> <название> | <сообщение>")
+        await update.message.reply_text("Формат: /admin_event_create <часы> [xp|gold|message] <название> | <сообщение>")
         return
     now = int(time.time())
     row = await database.fetch_one(
-        "INSERT INTO admin_events (title,message,starts_at,ends_at,status,created_by,created_at) "
-        "VALUES (:title,:message,:start,:end,'active',:admin,:now) RETURNING id",
+        "INSERT INTO admin_events (title,message,starts_at,ends_at,status,created_by,created_at,effect,multiplier) "
+        "VALUES (:title,:message,:start,:end,'active',:admin,:now,:effect,:multiplier) RETURNING id",
         {"title": title[:120], "message": message[:2000], "start": now,
-         "end": now + hours * 3600, "admin": update.effective_user.id, "now": now})
+         "end": now + hours * 3600, "admin": update.effective_user.id, "now": now,
+         "effect": effect, "multiplier": 2 if effect in {"xp", "gold"} else 1})
     await community.audit(update.effective_user.id, 0, "event_started", {"id": row["id"], "title": title})
-    await community.broadcast(f"📣 <b>{html.escape(title)}</b>\n{html.escape(message)}\nСобытие активно {hours} ч.")
+    effect_text = f" · бонус ×2 {effect}" if effect in {"xp", "gold"} else ""
+    await community.broadcast(f"📣 <b>{html.escape(title)}</b>\n{html.escape(message)}{effect_text}\nСобытие активно {hours} ч.")
     await update.message.reply_text(f"Событие #{row['id']} запущено.")
 
 
@@ -266,15 +271,159 @@ async def cmd_admin_event_stop(update: Update, context: ContextTypes.DEFAULT_TYP
 async def cmd_event(update: Update, context: ContextTypes.DEFAULT_TYPE):
     now = int(time.time())
     rows = await database.fetch_all(
-        "SELECT title,message,ends_at FROM admin_events WHERE status='active' AND starts_at<=:now AND ends_at>:now "
+        "SELECT title,message,ends_at,effect,multiplier FROM admin_events WHERE status='active' AND starts_at<=:now AND ends_at>:now "
         "ORDER BY ends_at", {"now": now})
     if not rows:
         await update.message.reply_text("Сейчас временных событий нет.")
         return
     lines = ["📣 <b>Активные события</b>"]
     for row in rows:
-        lines.append(f"\n<b>{html.escape(row['title'])}</b>\n{html.escape(row['message'])}\n"
+        effect = "" if row["effect"] == "message" else f"\nБонус: ×{row['multiplier']} {html.escape(row['effect'])}"
+        lines.append(f"\n<b>{html.escape(row['title'])}</b>\n{html.escape(row['message'])}{effect}\n"
                      f"Осталось: {max(0,row['ends_at']-now)//3600} ч.")
+    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+
+
+async def cmd_contracts(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    from services.community_features import _week_start
+    uid, week = update.effective_user.id, _week_start()
+    defaults = (("kill", 20, 250, 2), ("boss", 3, 500, 3), ("xp", 5000, 400, 2))
+    for kind, target, gold, tokens in defaults:
+        await database.execute(
+            "INSERT INTO weekly_contracts (player_uid,week_start,kind,target,reward_gold,reward_tokens) "
+            "VALUES (:uid,:week,:kind,:target,:gold,:tokens) ON CONFLICT DO NOTHING",
+            {"uid": uid, "week": week, "kind": kind, "target": target, "gold": gold, "tokens": tokens})
+    rows = await database.fetch_all(
+        "SELECT kind,target,progress,reward_gold,reward_tokens FROM weekly_contracts "
+        "WHERE player_uid=:uid AND week_start=:week ORDER BY kind", {"uid": uid, "week": week})
+    names = {"kill": "Победы над монстрами", "boss": "Победы над боссами", "xp": "Заработать XP"}
+    lines = ["📜 <b>Контракты недели</b>"]
+    lines.extend(f"{names[row['kind']]}: {row['progress']}/{row['target']} — "
+                 f"{row['reward_gold']} золота + {row['reward_tokens']} токена" for row in rows)
+    lines.append("Завершённые награды можно забрать командой /inbox.")
+    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+
+
+async def cmd_inbox(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = update.effective_user.id
+    if context.args:
+        try:
+            item_id = int(context.args[0])
+        except ValueError:
+            await update.message.reply_text("Использование: /inbox [ID награды]")
+            return
+        claimed = await community.claim_inbox_item(uid, item_id)
+        await update.message.reply_text("Награда получена." if claimed else "Награда уже получена или недоступна.")
+        return
+    rows = await database.fetch_all(
+        "SELECT id,kind,amount,reason FROM reward_inbox WHERE player_uid=:uid AND status='pending' ORDER BY id LIMIT 20",
+        {"uid": uid})
+    if not rows:
+        await update.message.reply_text("В почте пока нет наград.")
+        return
+    names = {"gold": "золота", "tokens": "токенов"}
+    await update.message.reply_text("📬 <b>Награды в почте</b>\n" + "\n".join(
+        f"#{r['id']} · {r['amount']} {names.get(r['kind'],r['kind'])} · {html.escape(r['reason'])}" for r in rows)
+        + "\nЗабрать: /inbox <ID>", parse_mode="HTML")
+
+
+async def cmd_market(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = update.effective_user.id
+    await database.execute(
+        "UPDATE market_listings SET status='expired' WHERE status='active' AND expires_at<=:now",
+        {"now": int(time.time())})
+    if context.args and context.args[0].lower() == "sell":
+        try:
+            gem_id, price = int(context.args[1]), int(context.args[2])
+            if price < 1:
+                raise ValueError
+        except (ValueError, IndexError):
+            await update.message.reply_text("Формат: /market sell <ID камня> <цена в золоте>")
+            return
+        now = int(time.time())
+        try:
+            async with database.get_query_executor(transactional=True) as tx:
+                gem = await tx.fetch_one(sa.text(
+                    "SELECT id FROM player_gems WHERE id=:gem AND player_uid=:uid AND equipped=FALSE FOR UPDATE"
+                ).params(gem=gem_id, uid=uid))
+                if not gem:
+                    raise ValueError("Свободный камень не найден.")
+                row = await tx.fetch_one(sa.text(
+                    "INSERT INTO market_listings (seller_uid,gem_row_id,price_gold,created_at,expires_at) "
+                    "VALUES (:uid,:gem,:price,:now,:expires) RETURNING id"
+                ).params(uid=uid, gem=gem_id, price=price, now=now, expires=now + 7 * 86400))
+        except ValueError as exc:
+            await update.message.reply_text(str(exc))
+            return
+        except IntegrityError:
+            await update.message.reply_text("Камень уже выставлен на рынке.")
+            return
+        await community.audit(uid, 0, "market_listed", {"listing_id": row["id"], "gem_id": gem_id, "price": price})
+        await update.message.reply_text(f"Лот #{row['id']} выставлен на 7 дней.")
+        return
+    if context.args and context.args[0].lower() == "buy":
+        try:
+            listing_id = int(context.args[1])
+        except (ValueError, IndexError):
+            await update.message.reply_text("Формат: /market buy <ID лота>")
+            return
+        now = int(time.time())
+        try:
+            async with database.get_query_executor(transactional=True) as tx:
+                listing = await tx.fetch_one(sa.text(
+                    "SELECT * FROM market_listings WHERE id=:id AND status='active' AND expires_at>:now FOR UPDATE"
+                ).params(id=listing_id, now=now))
+                if not listing or listing["seller_uid"] == uid:
+                    raise ValueError("Лот недоступен.")
+                fee = (listing["price_gold"] * 2 + 99) // 100
+                from services.economy import change_balances
+                try:
+                    await change_balances(tx, uid, {"gold": -(listing["price_gold"] + fee)})
+                except ValueError:
+                    raise ValueError(f"Нужно {listing['price_gold'] + fee} золота (включая комиссию 2%).")
+                moved = await tx.fetch_one(sa.text(
+                    "UPDATE player_gems SET player_uid=:buyer WHERE id=:gem AND player_uid=:seller "
+                    "AND equipped=FALSE AND EXISTS (SELECT 1 FROM market_listings ml WHERE ml.id=:listing "
+                    "AND ml.gem_row_id=player_gems.id AND ml.status='active') RETURNING id"
+                ).params(buyer=uid, gem=listing["gem_row_id"], seller=listing["seller_uid"], listing=listing_id))
+                if not moved:
+                    raise ValueError("Камень продавца больше недоступен.")
+                await change_balances(tx, listing["seller_uid"], {"gold": listing["price_gold"]})
+                await tx.execute(sa.text(
+                    "UPDATE market_listings SET status='sold',buyer_uid=:buyer WHERE id=:id"
+                ).params(buyer=uid, id=listing_id))
+        except ValueError as exc:
+            await update.message.reply_text(str(exc))
+            return
+        await community.audit(uid, listing["seller_uid"], "market_sale", {
+            "listing_id": listing_id, "gem_id": listing["gem_row_id"], "price": listing["price_gold"], "fee": fee})
+        await community.notify(listing["seller_uid"], f"✅ Ваш лот #{listing_id} продан за {listing['price_gold']} золота.")
+        await update.message.reply_text(f"Камень куплен. Комиссия рынка: {fee} золота (2%).")
+        return
+    rows = await database.fetch_all(
+        "SELECT id,seller_uid,gem_row_id,price_gold FROM market_listings "
+        "WHERE status='active' AND expires_at>:now ORDER BY id DESC LIMIT 20", {"now": int(time.time())})
+    if not rows:
+        await update.message.reply_text("Активных лотов нет. Выставить: /market sell <ID камня> <цена>")
+        return
+    await update.message.reply_text("🛒 <b>Рынок камней</b>\n" + "\n".join(
+        f"#{r['id']} · камень #{r['gem_row_id']} · продавец {r['seller_uid']} · {r['price_gold']} золота "
+        f"(+2% комиссия) · купить: /market buy {r['id']}" for r in rows), parse_mode="HTML")
+
+
+async def cmd_clan_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    season = await database.fetch_one("SELECT id,name FROM game_seasons WHERE status='active' ORDER BY id DESC LIMIT 1")
+    if not season:
+        await update.message.reply_text("Активного сезона нет.")
+        return
+    rows = await database.fetch_all(
+        "SELECT c.name,s.score,s.kills,s.bosses FROM clan_season_scores s JOIN clans c ON c.id=s.clan_id "
+        "WHERE s.season_id=:id ORDER BY s.score DESC,s.clan_id LIMIT 10", {"id": season["id"]})
+    lines = [f"🏰 <b>Клановый рейтинг · {html.escape(season['name'])}</b>"]
+    lines.extend(f"{i}. {html.escape(r['name'])} — {r['score']} очк. (⚔️ {r['kills']}, 🐉 {r['bosses']})"
+                 for i, r in enumerate(rows, 1))
+    if not rows:
+        lines.append("Пока нет результатов.")
     await update.message.reply_text("\n".join(lines), parse_mode="HTML")
 
 
@@ -312,7 +461,8 @@ def register(app: Application):
         ("clanmission", cmd_clanmission), ("admin_clanmission", cmd_admin_clanmission),
         ("trade", cmd_trade), ("trades", cmd_trades), ("notify", cmd_notify), ("event", cmd_event),
         ("admin_event_create", cmd_admin_event_create), ("admin_event_stop", cmd_admin_event_stop),
-        ("audit", cmd_audit),
+        ("audit", cmd_audit), ("contracts", cmd_contracts), ("inbox", cmd_inbox),
+        ("market", cmd_market), ("clanseason", cmd_clan_season),
     ):
         app.add_handler(CommandHandler(command, handler))
     app.add_handler(CallbackQueryHandler(callback_trade, pattern=r"^trade_(accept|decline):\d+$"))
