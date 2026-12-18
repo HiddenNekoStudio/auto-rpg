@@ -195,7 +195,7 @@ async def callback_trade(update: Update, context: ContextTypes.DEFAULT_TYPE):
             try:
                 await change_balances(tx, query.from_user.id, {"gold": -locked["gold_requested"]})
             except ValueError:
-                raise ValueError("Недостаточно золота.")
+                raise ValueError("Недостаточно золота.") from None
             moved = await tx.fetch_one(sa.text(
                 "UPDATE player_gems SET player_uid=:recipient WHERE id=:gem AND player_uid=:sender "
                 "AND equipped=FALSE AND NOT EXISTS (SELECT 1 FROM market_listings ml "
@@ -444,7 +444,7 @@ async def cmd_market(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 try:
                     await change_balances(tx, uid, {"gold": -(listing["price_gold"] + fee)})
                 except ValueError:
-                    raise ValueError(f"Нужно {listing['price_gold'] + fee} золота (включая комиссию 2%).")
+                    raise ValueError(f"Нужно {listing['price_gold'] + fee} золота (включая комиссию 2%).") from None
                 moved = await tx.fetch_one(sa.text(
                     "UPDATE player_gems SET player_uid=:buyer WHERE id=:gem AND player_uid=:seller "
                     "AND equipped=FALSE AND EXISTS (SELECT 1 FROM market_listings ml WHERE ml.id=:listing "

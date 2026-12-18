@@ -8,8 +8,8 @@ Features:
 - Party monsters: rare strong monsters with nearby-player bonus
 - Regional bonuses: XP/Gold multipliers by location type
 """
-import json
 import html
+import json
 import logging
 import random
 import re

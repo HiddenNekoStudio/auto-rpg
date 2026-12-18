@@ -1,7 +1,8 @@
 """Atomic, auditable player balance updates for rewards and player trades."""
-import sqlalchemy as sa
 import json
 import time
+
+import sqlalchemy as sa
 
 from db import database
 

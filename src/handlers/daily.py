@@ -14,7 +14,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 import config as cfg
 from core.cache import TTLCache
 from core.telegram_utils import safe_edit
-from db import Player, database
+from db import Player
 from i18n import t
 
 _callback_rate_limit = TTLCache(ttl=1.0, maxsize=10000)

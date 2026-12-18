@@ -4,7 +4,9 @@ Revision ID: 039_automatic_community_cycles
 Revises: 038_gameplay_expansion
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "039_automatic_community_cycles"

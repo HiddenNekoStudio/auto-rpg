@@ -4,7 +4,9 @@ Revision ID: 038_gameplay_expansion
 Revises: 037_community_features
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "038_gameplay_expansion"

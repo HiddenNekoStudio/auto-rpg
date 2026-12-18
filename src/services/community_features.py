@@ -251,9 +251,9 @@ async def active_multiplier(effect: str) -> int:
 
 def _week_start(now: int | None = None) -> int:
     import datetime
-    current = datetime.datetime.fromtimestamp(now or time.time(), datetime.timezone.utc)
+    current = datetime.datetime.fromtimestamp(now or time.time(), datetime.UTC)
     monday = current.date() - datetime.timedelta(days=current.weekday())
-    return int(datetime.datetime.combine(monday, datetime.time.min, datetime.timezone.utc).timestamp())
+    return int(datetime.datetime.combine(monday, datetime.time.min, datetime.UTC).timestamp())
 
 
 async def _advance_weekly_contract(event: GameEvent) -> None:
@@ -295,7 +295,7 @@ async def _advance_weekly_contract(event: GameEvent) -> None:
                          reason=f"Контракт недели: {kind}", now=int(time.time())))
     if completed:
         await audit(uid, uid, "weekly_contract_completed", {"kind": kind, "week": week})
-        await notify(uid, f"📜 <b>Контракт выполнен!</b> Награда отправлена в /inbox.")
+        await notify(uid, "📜 <b>Контракт выполнен!</b> Награда отправлена в /inbox.")
 
 
 async def _score_clan_event(event: GameEvent) -> None:
