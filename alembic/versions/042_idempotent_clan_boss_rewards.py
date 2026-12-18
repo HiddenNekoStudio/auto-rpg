@@ -4,7 +4,9 @@ Revision ID: 042_idempotent_clan_boss_rewards
 Revises: 041_raid_reward_receipts
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "042_idempotent_clan_boss_rewards"

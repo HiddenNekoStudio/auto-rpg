@@ -135,6 +135,7 @@ async def tick(bot=None) -> int:
             logging.info("Raid boss spawned: %s lvl %s", spawned.name, spawned.level)
             if bot:
                 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
                 from bot import send_to_players
                 keyboard = InlineKeyboardMarkup([[
                     InlineKeyboardButton("⚔️ Открыть /raid", callback_data="raid_menu")

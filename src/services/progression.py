@@ -1,5 +1,4 @@
 """Season pass and crafting operations backed by atomic database transactions."""
-import random
 import time
 
 import sqlalchemy as sa
@@ -61,7 +60,7 @@ async def craft_gem(uid: int) -> tuple[str, int]:
         try:
             await change_balances(tx, uid, {"gold": -500})
         except ValueError:
-            raise ValueError("Для крафта нужно 500 золота.")
+            raise ValueError("Для крафта нужно 500 золота.") from None
         gem = await tx.fetch_one(sa.text(
             "INSERT INTO player_gems (player_uid,gem_id,equipped,acquired_at,slot,socket_idx) "
             "VALUES (:uid,:gem,FALSE,:now,'',-1) RETURNING id"

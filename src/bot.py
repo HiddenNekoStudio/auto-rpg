@@ -63,8 +63,8 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
     """
     import asyncio
 
-    from services.notifications import send_to_player
     from db import Player
+    from services.notifications import send_to_player
     if force:
         if player_uids is None:
             players = await Player.objects.all(online=True)

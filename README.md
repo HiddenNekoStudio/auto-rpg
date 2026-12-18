@@ -33,8 +33,9 @@
 ### Local Development
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+# 1. Install dependencies and enable the local lint hook
+pip install -r requirements-dev.txt
+pre-commit install
 
 # 2. Configure environment
 cp .env.example .env

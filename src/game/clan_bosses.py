@@ -8,6 +8,7 @@ import logging
 import time
 
 import sqlalchemy as sa
+
 import config as cfg
 from db import Clan, ClanBoss, ClanBossHit, ClanMember, Player, database
 

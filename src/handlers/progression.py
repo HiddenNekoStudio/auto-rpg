@@ -3,7 +3,6 @@ import html
 import json
 import time
 
-import sqlalchemy as sa
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 

@@ -4,7 +4,9 @@ Revision ID: 041_raid_reward_receipts
 Revises: 040_progression_and_rewards
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "041_raid_reward_receipts"

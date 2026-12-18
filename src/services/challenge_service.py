@@ -8,6 +8,7 @@ game/challenge.py — дуэли между игроками
 import random
 
 import sqlalchemy as sa
+
 import config as cfg
 from bot import ctime
 from db import Player, database

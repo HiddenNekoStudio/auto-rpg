@@ -4,7 +4,9 @@ Revision ID: 040_progression_and_rewards
 Revises: 039_automatic_community_cycles
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "040_progression_and_rewards"
