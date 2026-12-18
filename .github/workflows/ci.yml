@@ -2,9 +2,6 @@ name: Validate project
 
 on:
   pull_request:
-  push:
-    branches:
-      - master
 
 jobs:
   test:
