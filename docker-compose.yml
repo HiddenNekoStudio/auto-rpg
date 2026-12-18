@@ -111,7 +111,7 @@ services:
     ports:
       # The dashboard exposes player data and Docker status; publish it only
       # locally and access it remotely through an SSH tunnel or reverse proxy.
-      - "127.0.0.1:8082:8082"
+      - "8082:8082"
     depends_on:
       docker_api_proxy:
         condition: service_started
