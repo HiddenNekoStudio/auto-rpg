@@ -76,6 +76,17 @@ async def send_to_players(bot: Bot, text: str, player_uids: list = None,
         players = await Player.objects.filter(uid__in=player_uids, optin=True).all()
         uids = [p.uid for p in players]
 
+    if not force and uids:
+        try:
+            from db import database
+            disabled = await database.fetch_all(
+                "SELECT player_uid FROM player_preferences WHERE notifications_enabled=FALSE"
+            )
+            opted_out = {row["player_uid"] for row in disabled}
+            uids = [uid for uid in uids if uid not in opted_out]
+        except Exception:
+            logging.exception("Could not load notification preferences; continuing delivery")
+
     async def _send_one(uid: int) -> None:
         for attempt in range(3):
             try:
@@ -177,6 +188,12 @@ async def post_init(app: Application) -> None:
         BotCommand("pets",    "Питомцы"),
         BotCommand("hunt",    "Охота"),
         BotCommand("journal", "Дневник героя"),
+        BotCommand("season", "Сезонный рейтинг"),
+        BotCommand("clanmission", "Задание клана"),
+        BotCommand("trade", "Предложить обмен"),
+        BotCommand("trades", "Предложения обмена"),
+        BotCommand("notify", "Настройки уведомлений"),
+        BotCommand("event", "Активные события"),
     ]
     _en_cmds = [
         BotCommand("start",   "Main menu"),
@@ -190,6 +207,12 @@ async def post_init(app: Application) -> None:
         BotCommand("pets",    "Pets"),
         BotCommand("hunt",    "Hunting"),
         BotCommand("journal", "Hero's journal"),
+        BotCommand("season", "Season leaderboard"),
+        BotCommand("clanmission", "Clan mission"),
+        BotCommand("trade", "Offer a trade"),
+        BotCommand("trades", "Trade offers"),
+        BotCommand("notify", "Notification settings"),
+        BotCommand("event", "Active events"),
     ]
     for cmds, lang in ((_ru_cmds, "ru"), (_en_cmds, "en")):
         try:
@@ -205,6 +228,10 @@ async def post_init(app: Application) -> None:
     # Инициализируем EventBus обработчики
     from services.event_handlers import init_event_handlers
     init_event_handlers(app.bot)
+
+    from services.community_features import event_expiry_loop, init as init_community_features
+    await init_community_features(app.bot)
+    app.create_task(event_expiry_loop(), name="community-event-expiry")
 
     # Сервис прогресса квестов: подписывается на события EventBus
     # (monster_defeated / boss_defeated / xp_gained) и атомарно двигает прогресс.
@@ -255,6 +282,7 @@ def main():
     from core.errors import global_error_handler
     from core.shutdown import GracefulShutdown, HealthChecker
     from handlers import admin, alignment, hunting, jobs, listeners, maps, user
+    from handlers import community
 
     builder = ApplicationBuilder().token(cfg.TELEGRAM_TOKEN)
 
@@ -377,6 +405,7 @@ def main():
     
     from plugins.passive_skills import register_passive_handlers
     register_passive_handlers(app)
+    community.register(app)
 
 
     from game.skills.passives import init_passives

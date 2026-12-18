@@ -130,6 +130,22 @@ All configuration is via environment variables (`.env` file).
 | `DBPORT` | `5432` | Database port |
 | `DBNAME` | `autorpg` | Database name |
 
+### Community commands
+
+| Command | Purpose |
+|---------|---------|
+| `/season` | Show the active or most recent seasonal ranking |
+| `/clanmission` | Show the clan's shared mission and progress |
+| `/trade <player_id> <gem_id> <gold>` | Offer an un-equipped gem for gold |
+| `/trades` | Review and accept or decline incoming offers |
+| `/notify on\|off\|status` | Control game notifications |
+| `/event` | Show active timed announcements |
+
+Administrators can use `/admin_season`, `/admin_clanmission`,
+`/admin_event_create`, `/admin_event_stop`, and `/audit`. The `/admin`
+panel has a community section with command syntax. Seasons award tokens to the
+top three players; completed clan missions credit the clan bank.
+
 ### Game Tuning
 
 | Variable | Default | Description |
