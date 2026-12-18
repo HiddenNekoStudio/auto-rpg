@@ -65,10 +65,13 @@ def menu_text(player, inventory: list, lang: str) -> str:
     lines.append(_tr(lang, "<b>В инвентаре:</b>", "<b>In inventory:</b>"))
     if inventory:
         counts: dict[str, int] = {}
+        row_ids: dict[str, list[int]] = {}
         for gem in inventory:
             counts[gem.gem_id] = counts.get(gem.gem_id, 0) + 1
+            row_ids.setdefault(gem.gem_id, []).append(gem.id)
         for gem_id, count in counts.items():
-            lines.append(f"• {_gem_label(gem_id, lang)} ×{count} — {_gem_effect(gem_id, lang)}")
+            ids = ",".join(str(row_id) for row_id in row_ids[gem_id])
+            lines.append(f"• {_gem_label(gem_id, lang)} ×{count} — {_gem_effect(gem_id, lang)} · ID: {ids}")
     else:
         lines.append(_tr(lang, "• пока пусто", "• nothing yet"))
 

@@ -441,6 +441,10 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     quest.status = "completed"
     quest.completed_at = int(time.time())
     await quest.update()
+    from services.community_features import audit
+    await audit(player.uid, player.uid, "quest_reward", {
+        "quest_key": quest.quest_key, "xp": xp, "gold": gold, "tokens": tokens
+    })
     
     auto_mode = getattr(player, "auto_accept_quests", "off") or "off"
     
@@ -452,7 +456,7 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     if auto_mode == "silent":
         return
     
-    from bot import send_to_players
+    from services.community_features import notify
     
     lang = player.lang or "ru"
     reward_lines = [f"• XP: +{xp}", f"• Gold: +{gold}"]
@@ -464,7 +468,7 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
         text = f"✅ <b>Квест выполнен!</b>\n\n<b>{quest.title}</b>\n\n🎁 Награда:\n" + "\n".join(reward_lines)
     
     try:
-        await send_to_players(bot_instance, text, player_uids=[player.uid], parse_mode="HTML")
+        await notify(player.uid, text)
     except Exception as e:
         logging.error(f"Quest complete notification error: {e}")
 
@@ -490,13 +494,19 @@ async def fail_quest(player: Player, quest: PlayerQuest, apply_penalty: bool = T
     
     quest.status = "failed"
     await quest.update()
+    from services.community_features import audit
+    await audit(player.uid, player.uid, "quest_failed", {
+        "quest_key": quest.quest_key,
+        "xp_penalty": xp_penalty if apply_penalty else 0,
+        "gold_penalty": gold_penalty if apply_penalty else 0,
+    })
     
     from bot import get_bot
     bot_instance = bot or get_bot()
     if bot_instance is None:
         return
     
-    from bot import send_to_players
+    from services.community_features import notify
     lang = player.lang or "ru"
     if lang == "en":
         text = f"❌ <b>Quest failed!</b>\n\n<b>{quest.title}</b>\n\nDeadline expired."
@@ -504,7 +514,7 @@ async def fail_quest(player: Player, quest: PlayerQuest, apply_penalty: bool = T
         text = f"❌ <b>Квест провален!</b>\n\n<b>{quest.title}</b>\n\nИстёк срок выполнения."
     
     try:
-        await send_to_players(bot_instance, text, player_uids=[player.uid], parse_mode="HTML")
+        await notify(player.uid, text)
     except Exception as e:
         logging.error(f"Quest fail notification error: {e}")
 

@@ -581,10 +581,17 @@ async def _finish_and_notify(bot, player) -> dict:
     """Завершить охоту и уведомить игрока об итогах."""
     summary = await finish_hunt(bot, player)
     try:
-        from bot import send_to_players
+        from services.community_features import audit
+        await audit(player.uid, player.uid, "hunt_rewards", {
+            "kills": summary.get("kills", 0), "xp": summary.get("xp_granted", 0),
+            "gold": summary.get("gold_granted", 0), "loot": len(summary.get("loot_items", [])),
+        })
+    except Exception as e:
+        logger.error(f"Hunt reward audit error: {e}")
+    try:
+        from services.community_features import notify
         lang = player.lang or "ru"
-        await send_to_players(bot, await _hunt_finish_report(summary, lang),
-                              player_uids=[player.uid], parse_mode="HTML")
+        await notify(player.uid, await _hunt_finish_report(summary, lang))
     except Exception as e:
         logger.error(f"Hunt finish notify error: {e}")
     return summary

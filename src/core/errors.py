@@ -31,6 +31,15 @@ async def global_error_handler(update: Update, context: ContextTypes.DEFAULT_TYP
             f"Unhandled error (update={type(update).__name__}): {context.error}",
             exc_info=context.error,
         )
+        try:
+            from services.community_features import audit
+            uid = update.effective_user.id if update and update.effective_user else 0
+            await audit(uid, uid, "application_error", {
+                "error_type": type(context.error).__name__,
+                "update_type": type(update).__name__ if update else "none",
+            })
+        except Exception:
+            logger.debug("Could not persist application error in audit log", exc_info=True)
 
     if not update:
         # Ошибка вне контекста запроса (старт/фоновые задачи) — ответить некому.

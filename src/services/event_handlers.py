@@ -7,9 +7,10 @@ import logging
 
 from telegram import Bot
 
-from bot import format_short, item_string, send_to_players
+from bot import format_short, item_string
 from core.event_bus import EventType, GameEvent, event_bus
 from db import Player
+from services.community_features import notify
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ async def handle_idle_exit(event: GameEvent) -> None:
 
     if xp_gained > 0:
         text = f"💤 You're back from idle mode!\n\n🎁 Gained: *{format_short(xp_gained)}* XP" if lang == "en" else f"💤 Ты вернулся из idle режима!\n\n🎁 Получено: *{format_short(xp_gained)}* XP"
-        await send_to_players(_bot, text, player_uids=[player_uid])
+        await notify(player_uid, text, parse_mode="Markdown")
 
 
 async def handle_item_gained(event: GameEvent) -> None:
@@ -72,7 +73,7 @@ async def handle_item_gained(event: GameEvent) -> None:
     if replaced:
         text += "\n✨ *Upgrade!*" if lang == "en" else "\n✨ *Улучшение!*"
 
-    await send_to_players(_bot, text, player_uids=[player_uid])
+    await notify(player_uid, text, parse_mode="Markdown")
 
 
 async def handle_monster_defeated(event: GameEvent) -> None:
@@ -102,7 +103,7 @@ async def handle_monster_defeated(event: GameEvent) -> None:
     text += f"🎁 +{format_short(xp)} XP\n"
     text += f"💰 +{format_short(gold)} Gold"
 
-    await send_to_players(_bot, text, player_uids=[player_uid])
+    await notify(player_uid, text, parse_mode="Markdown")
 
 
 async def handle_gold_changed(event: GameEvent) -> None:
@@ -129,7 +130,7 @@ async def handle_gold_changed(event: GameEvent) -> None:
 
     if amount > 0:
         text = f"💰 +{format_short(amount)} Gold\n(reason: {data.get('reason', 'unknown')})" if lang == "en" else f"💰 +{format_short(amount)} Gold\n(причина: {data.get('reason', 'unknown')})"
-        await send_to_players(_bot, text, player_uids=[player_uid])
+        await notify(player_uid, text, parse_mode="Markdown")
 
 
 async def handle_global_event(event: GameEvent) -> None:
@@ -142,6 +143,9 @@ async def handle_global_event(event: GameEvent) -> None:
     affected = data.get("affected_uids", [])
 
     if affected:
-        await send_to_players(_bot, message, player_uids=affected)
+        for uid in affected:
+            await notify(uid, message, parse_mode="Markdown")
     else:
-        await send_to_players(_bot, message)
+        players = await Player.objects.filter(online=True, optin=True).all()
+        for player in players:
+            await notify(player.uid, message, parse_mode="Markdown")

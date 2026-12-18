@@ -276,6 +276,9 @@ QUEST_LOCATION_COOLDOWN = 180
 
 async def offer_quest(bot, player, quest_type, location=None, bonus_tokens: int = 0):
     """Предложить квест игроку - создаёт и отправляет уведомление"""
+    from services.community_features import notifications_enabled
+    if not await notifications_enabled(player.uid):
+        return None
     from data.quest_config import get_max_slots_for_player
     from data.quests import generate_quest
     from game.quests import can_offer_new_quests, get_quest_slots_available

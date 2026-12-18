@@ -97,6 +97,8 @@ async def check_achievements(player, atype: str, current: int | None = None):
                     "UPDATE users SET tokens = tokens + :tok WHERE uid = :uid",
                     {"tok": reward, "uid": player.uid},
                 )
+                from services.community_features import audit
+                await audit(0, player.uid, "achievement_reward", {"achievement_id": aid, "tokens": reward})
             lang = getattr(player, "lang", None) or "ru"
             name = conf.get("name_ru", aid) if lang != "en" else conf.get("name_en", aid)
             await emit_global_event(

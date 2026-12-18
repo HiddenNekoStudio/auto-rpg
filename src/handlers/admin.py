@@ -114,6 +114,8 @@ def admin_panel_keyboard(lang: str = "ru"):
             InlineKeyboardButton("🧟 Монстры" if lang != "en" else "🧟 Monsters",  callback_data="adm_monsters_menu"),
             InlineKeyboardButton("👹 Боссы" if lang != "en" else "👹 Bosses",   callback_data="adm_bosses_menu"),
         ],
+        [InlineKeyboardButton("🌐 Сезоны и события" if lang != "en" else "🌐 Seasons and events",
+                              callback_data="adm_community")],
     ])
 
 
@@ -157,6 +159,39 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     lang = admin_pl.lang or "ru" if admin_pl else "ru"
     _back = "🔙 Панель" if lang != "en" else "🔙 Panel"
     _panel = "*Панель администратора*" if lang != "en" else "*Admin Panel*"
+
+    if action == "adm_season_end":
+        from services.community_features import end_season
+        _, message = await end_season(query.from_user.id)
+        await safe_edit(query, message, reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(_back, callback_data="adm_panel")
+        ]]))
+        return
+
+    if action == "adm_event_stop":
+        from services.community_features import stop_events
+        count = await stop_events(query.from_user.id)
+        await safe_edit(query, f"Завершено событий: {count}.", reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(_back, callback_data="adm_panel")
+        ]]))
+        return
+
+    if action == "adm_community":
+        text = (
+            "*Сообщество и временные события*\n\n"
+            "/admin\\_season <часы> <название> — начать сезон\n"
+            "/admin\\_season end — завершить сезон и выдать награды\n"
+            "/admin\\_clanmission <kill|boss|xp> <цель> [часы] — выдать задание кланам\n"
+            "/admin\\_event\\_create <часы> <название> | <сообщение> — запустить событие\n"
+            "/admin\\_event\\_stop — завершить события\n"
+            "/audit [ID игрока] [количество] — журнал"
+        )
+        await safe_edit(query, text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("Завершить сезон", callback_data="adm_season_end"),
+             InlineKeyboardButton("Остановить события", callback_data="adm_event_stop")],
+            [InlineKeyboardButton(_back, callback_data="adm_panel")],
+        ]))
+        return
 
     # Статистика
     if action == "adm_stats":
@@ -245,6 +280,8 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         player.currentxp = 0
         player.nextxp = int(cfg.TIME_BASE * (cfg.TIME_EXP ** (player.level + 1)))
         await player.update(_columns=["level", "currentxp", "nextxp"])
+        from services.community_features import audit
+        await audit(query.from_user.id, player.uid, "admin_level_changed", {"delta": 1, "level": player.level})
         _pl_lang = player.lang or "ru"
         _lvl_msg = (
             "Администратор выдал *+1 уровень*! Теперь ты *" + str(player.level) + " уровня*."
@@ -274,6 +311,8 @@ async def callback_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             return
         player.tokens += 5
         await player.update(_columns=["tokens"])
+        from services.community_features import audit
+        await audit(query.from_user.id, player.uid, "admin_tokens_changed", {"amount": 5})
         _pl_lang = player.lang or "ru"
         _token_msg = (
             "Администратор выдал *5 токенов*! Всего: *" + str(player.tokens) + "*."
@@ -503,6 +542,8 @@ async def cmd_admin_level(update: Update, context: ContextTypes.DEFAULT_TYPE):
     player.currentxp = 0
     player.nextxp = int(cfg.TIME_BASE * (cfg.TIME_EXP ** (player.level + 1)))
     await player.update(_columns=["level", "currentxp", "nextxp"])
+    from services.community_features import audit
+    await audit(update.effective_user.id, player.uid, "admin_level_changed", {"delta": delta, "level": player.level})
     _pl_lang = player.lang or "ru"
     _lvl_msg = (
         "Администратор изменил твой уровень! Теперь ты *" + str(player.level) + " уровня*."
@@ -542,6 +583,8 @@ async def cmd_admin_token(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     player.tokens += amount
     await player.update(_columns=["tokens"])
+    from services.community_features import audit
+    await audit(update.effective_user.id, player.uid, "admin_tokens_changed", {"amount": amount})
     _pl_lang = player.lang or "ru"
     _tok_msg = (
         "Администратор выдал *" + str(amount) + " токенов*! Всего: *" + str(player.tokens) + "*."
@@ -808,6 +851,8 @@ async def cmd_admin_delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     name = player.name
     await player.delete()
+    from services.community_features import audit
+    await audit(update.effective_user.id, uid, "admin_player_deleted", {"name": name})
     await update.message.reply_text(
         "Игрок *" + name + "* удалён.",
         parse_mode="Markdown")
@@ -867,6 +912,8 @@ async def cmd_admin_gold(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     player.gold = max(0, player.gold + amount)
     await player.update(_columns=["gold"])
+    from services.community_features import audit
+    await audit(update.effective_user.id, player.uid, "admin_gold_changed", {"amount": amount, "balance": player.gold})
     _pl_lang = player.lang or "ru"
     _action_ru = "добавлено" if amount > 0 else "изьято"
     _action_en = "added" if amount > 0 else "removed"
@@ -904,6 +951,8 @@ async def cmd_admin_xp(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     player.currentxp = max(0, player.currentxp + amount)
     await player.update(_columns=["currentxp"])
+    from services.community_features import audit
+    await audit(update.effective_user.id, player.uid, "admin_xp_changed", {"amount": amount})
     _pl_lang = player.lang or "ru"
     _action_ru = "добавлено" if amount > 0 else "изьято"
     _action_en = "added" if amount > 0 else "removed"
