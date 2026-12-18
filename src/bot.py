@@ -229,7 +229,8 @@ async def post_init(app: Application) -> None:
     from services.event_handlers import init_event_handlers
     init_event_handlers(app.bot)
 
-    from services.community_features import event_expiry_loop, init as init_community_features
+    from services.community_features import event_expiry_loop
+    from services.community_features import init as init_community_features
     await init_community_features(app.bot)
     app.create_task(event_expiry_loop(), name="community-event-expiry")
 
@@ -281,8 +282,7 @@ def main():
 
     from core.errors import global_error_handler
     from core.shutdown import GracefulShutdown, HealthChecker
-    from handlers import admin, alignment, hunting, jobs, listeners, maps, user
-    from handlers import community
+    from handlers import admin, alignment, community, hunting, jobs, listeners, maps, user
 
     builder = ApplicationBuilder().token(cfg.TELEGRAM_TOKEN)
 
