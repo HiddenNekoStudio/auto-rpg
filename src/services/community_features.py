@@ -3,6 +3,7 @@ import asyncio
 import html
 import json
 import logging
+import random
 import time
 
 import sqlalchemy as sa
@@ -14,6 +15,17 @@ from db import ClanMember, Player, database
 log = logging.getLogger(__name__)
 _bot: Bot | None = None
 _subscribed = False
+_multipliers: tuple[float, dict[str, int]] = (0.0, {"xp": 1, "gold": 1})
+AUTO_SEASON_HOURS = 24 * 7
+AUTO_EVENT_INTERVAL = 24 * 3600
+AUTO_EVENT_HOURS = 6
+PARTICIPATION_TOKENS = 5
+SEASON_THEMES = ("Пылающий рубеж", "Ледяная корона", "Зов дракона", "Тени древних", "Золотой рассвет")
+AUTO_EVENTS = (
+    ("Час охотника", "Время удвоенной добычи опыта!", "xp"),
+    ("Золотой поток", "За победы над врагами выдаётся вдвое больше золота!", "gold"),
+    ("Испытание героев", "Опыт удваивается на время события!", "xp"),
+)
 
 
 async def audit(actor_uid: int, target_uid: int, action: str, details: dict | None = None) -> None:
@@ -135,6 +147,8 @@ async def on_game_event(event: GameEvent) -> None:
     """Update seasonal score, shared missions and the player activity ledger."""
     try:
         await _score_event(event)
+        await _score_clan_event(event)
+        await _advance_weekly_contract(event)
         if event.event_type == EventType.PLAYER_MONSTER_DEFEATED and not event.data.get("quest_ping"):
             await _advance_clan_mission(event, "kill", 1)
             await audit(event.player_uid, event.player_uid, "monster_reward", {
@@ -159,6 +173,117 @@ async def on_game_event(event: GameEvent) -> None:
             })
     except Exception:
         log.exception("Community event handler failed for %s", event.event_type.value)
+
+
+async def active_multiplier(effect: str) -> int:
+    """Return the strongest active reward multiplier for an event effect."""
+    global _multipliers
+    cached_at, cached = _multipliers
+    if time.monotonic() - cached_at >= 5:
+        now = int(time.time())
+        row = await database.fetch_one(
+            "SELECT MAX(CASE WHEN effect='xp' THEN multiplier END) AS xp, "
+            "MAX(CASE WHEN effect='gold' THEN multiplier END) AS gold FROM admin_events "
+            "WHERE status='active' AND starts_at<=:now AND ends_at>:now", {"now": now})
+        cached = {key: max(1, min(5, int(row[key] or 1))) for key in ("xp", "gold")}
+        _multipliers = (time.monotonic(), cached)
+    return cached.get(effect, 1)
+
+
+def _week_start(now: int | None = None) -> int:
+    import datetime
+    current = datetime.datetime.fromtimestamp(now or time.time(), datetime.timezone.utc)
+    monday = current.date() - datetime.timedelta(days=current.weekday())
+    return int(datetime.datetime.combine(monday, datetime.time.min, datetime.timezone.utc).timestamp())
+
+
+async def _advance_weekly_contract(event: GameEvent) -> None:
+    kind, amount = None, 0
+    if event.event_type == EventType.PLAYER_MONSTER_DEFEATED and not event.data.get("quest_ping"):
+        kind, amount = "kill", 1
+    elif event.event_type == EventType.PLAYER_BOSS_DEFEATED:
+        kind, amount = "boss", 1
+    elif event.event_type == EventType.PLAYER_XP_CHANGED:
+        kind, amount = "xp", max(0, int(event.data.get("amount", 0)))
+    if not kind or amount <= 0:
+        return
+    uid, week = event.player_uid, _week_start()
+    config = {"kill": (20, 250, 2), "boss": (3, 500, 3), "xp": (5000, 400, 2)}[kind]
+    await database.execute(
+        "INSERT INTO weekly_contracts (player_uid,week_start,kind,target,progress,reward_gold,reward_tokens) "
+        "VALUES (:uid,:week,:kind,:target,0,:gold,:tokens) ON CONFLICT DO NOTHING",
+        {"uid": uid, "week": week, "kind": kind, "target": config[0], "gold": config[1], "tokens": config[2]})
+    async with database.get_query_executor(transactional=True) as tx:
+        row = await tx.fetch_one(sa.text(
+            "SELECT target,progress,claimed,reward_gold,reward_tokens FROM weekly_contracts "
+            "WHERE player_uid=:uid AND week_start=:week AND kind=:kind FOR UPDATE"
+        ).params(uid=uid, week=week, kind=kind))
+        if not row or row["claimed"] or row["progress"] >= row["target"]:
+            return
+        progress = min(row["target"], row["progress"] + amount)
+        completed = progress >= row["target"]
+        await tx.execute(sa.text(
+            "UPDATE weekly_contracts SET progress=:progress,completed_at=:completed "
+            "WHERE player_uid=:uid AND week_start=:week AND kind=:kind"
+        ).params(progress=progress, completed=int(time.time()) if completed else 0,
+                 uid=uid, week=week, kind=kind))
+        if completed:
+            for reward_kind, reward_amount in (("gold", row["reward_gold"]), ("tokens", row["reward_tokens"])):
+                await tx.execute(sa.text(
+                    "INSERT INTO reward_inbox (player_uid,kind,amount,reason,created_at) "
+                    "VALUES (:uid,:kind,:amount,:reason,:now)"
+                ).params(uid=uid, kind=reward_kind, amount=reward_amount,
+                         reason=f"Контракт недели: {kind}", now=int(time.time())))
+    if completed:
+        await audit(uid, uid, "weekly_contract_completed", {"kind": kind, "week": week})
+        await notify(uid, f"📜 <b>Контракт выполнен!</b> Награда отправлена в /inbox.")
+
+
+async def _score_clan_event(event: GameEvent) -> None:
+    if event.event_type == EventType.PLAYER_MONSTER_DEFEATED:
+        if event.data.get("quest_ping"):
+            return
+        score, kills, bosses = 10, 1, 0
+    elif event.event_type == EventType.PLAYER_BOSS_DEFEATED:
+        score, kills, bosses = 50, 0, 1
+    else:
+        return
+    clan_id = await database.fetch_val("SELECT clan_id FROM clan_members WHERE player_uid=:uid", {"uid": event.player_uid})
+    season = await _active_season()
+    if not clan_id or not season:
+        return
+    await database.execute(
+        "INSERT INTO clan_season_scores (season_id,clan_id,score,kills,bosses) VALUES (:season,:clan,:score,:kills,:bosses) "
+        "ON CONFLICT (season_id,clan_id) DO UPDATE SET score=clan_season_scores.score+EXCLUDED.score, "
+        "kills=clan_season_scores.kills+EXCLUDED.kills,bosses=clan_season_scores.bosses+EXCLUDED.bosses",
+        {"season": season["id"], "clan": clan_id, "score": score, "kills": kills, "bosses": bosses})
+
+
+async def queue_reward(uid: int, kind: str, amount: int, reason: str) -> None:
+    if kind not in {"gold", "tokens"} or amount <= 0:
+        raise ValueError("Unsupported reward")
+    await database.execute(
+        "INSERT INTO reward_inbox (player_uid,kind,amount,reason,created_at) VALUES (:uid,:kind,:amount,:reason,:now)",
+        {"uid": uid, "kind": kind, "amount": amount, "reason": reason[:160], "now": int(time.time())})
+
+
+async def claim_inbox_item(uid: int, item_id: int) -> bool:
+    async with database.get_query_executor(transactional=True) as tx:
+        row = await tx.fetch_one(sa.text(
+            "SELECT id,kind,amount FROM reward_inbox WHERE id=:id AND player_uid=:uid AND status='pending' FOR UPDATE"
+        ).params(id=item_id, uid=uid))
+        if not row:
+            return False
+        column = {"gold": "gold", "tokens": "tokens"}.get(row["kind"])
+        if not column or row["amount"] <= 0:
+            raise ValueError("Invalid inbox reward")
+        from services.economy import change_balances
+        await change_balances(tx, uid, {column: row["amount"]})
+        await tx.execute(sa.text(
+            "UPDATE reward_inbox SET status='claimed',claimed_at=:now WHERE id=:id AND status='pending'"
+        ).params(now=int(time.time()), id=item_id))
+    await audit(uid, uid, "inbox_reward_claimed", {"item_id": item_id, "kind": row["kind"], "amount": row["amount"]})
+    return True
 
 
 async def init(bot: Bot) -> None:
@@ -190,9 +315,81 @@ async def event_expiry_loop() -> None:
             )
             if expired_season:
                 await end_season(0)
+            await ensure_active_season()
+            await generate_scheduled_event()
         except Exception:
             log.exception("Community event expiration check failed")
         await asyncio.sleep(60)
+
+
+async def start_season(name: str, duration_hours: int, actor_uid: int) -> dict:
+    """Start a named season under the shared scheduler lock."""
+    now = int(time.time())
+    async with database.get_query_executor(transactional=True) as tx:
+        await tx.fetch_one(sa.text("SELECT id FROM community_schedule WHERE id=1 FOR UPDATE"))
+        current = await tx.fetch_one(sa.text(
+            "SELECT id FROM game_seasons WHERE status='active' ORDER BY id DESC LIMIT 1 FOR UPDATE"))
+        if current:
+            raise ValueError("Сейчас уже идёт сезон. Завершите его через /admin_season end.")
+        row = await tx.fetch_one(sa.text(
+            "INSERT INTO game_seasons (name,starts_at,ends_at,status,created_by,created_at) "
+            "VALUES (:name,:start,:end,'active',:admin,:now) RETURNING id"
+        ).params(name=name[:80], start=now, end=now + duration_hours * 3600,
+                 admin=actor_uid, now=now))
+    await audit(actor_uid, 0, "season_started", {"id": row["id"], "name": name, "automatic": actor_uid == 0})
+    await broadcast(f"🏆 <b>Начался новый сезон: {html.escape(name)}</b> · длительность {duration_hours} ч.")
+    return {"id": row["id"], "name": name, "starts_at": now, "ends_at": now + duration_hours * 3600}
+
+
+async def ensure_active_season() -> dict | None:
+    """Create the next seven-day season if no season is active."""
+    now = int(time.time())
+    created = None
+    async with database.get_query_executor(transactional=True) as tx:
+        await tx.fetch_one(sa.text("SELECT id FROM community_schedule WHERE id=1 FOR UPDATE"))
+        current = await tx.fetch_one(sa.text(
+            "SELECT id FROM game_seasons WHERE status='active' ORDER BY id DESC LIMIT 1 FOR UPDATE"))
+        if current:
+            return None
+        number = int(await tx.fetch_val(sa.text("SELECT COALESCE(MAX(id),0)+1 FROM game_seasons")))
+        name = f"Сезон {number}: {random.choice(SEASON_THEMES)}"
+        row = await tx.fetch_one(sa.text(
+            "INSERT INTO game_seasons (name,starts_at,ends_at,status,created_by,created_at) "
+            "VALUES (:name,:start,:end,'active',0,:now) RETURNING id"
+        ).params(name=name, start=now, end=now + AUTO_SEASON_HOURS * 3600, now=now))
+        created = {"id": row["id"], "name": name}
+    if created:
+        await audit(0, 0, "season_started", {**created, "automatic": True})
+        await broadcast(f"🏆 <b>Автоматически начался сезон: {html.escape(created['name'])}</b> · 7 дней.")
+    return created
+
+
+async def generate_scheduled_event() -> dict | None:
+    """Generate one six-hour XP/gold event at most once per 24 hours."""
+    now = int(time.time())
+    created = None
+    async with database.get_query_executor(transactional=True) as tx:
+        await tx.fetch_one(sa.text("SELECT id FROM community_schedule WHERE id=1 FOR UPDATE"))
+        active = await tx.fetch_one(sa.text(
+            "SELECT id FROM admin_events WHERE status='active' AND starts_at<=:now AND ends_at>:now LIMIT 1"
+        ).params(now=now))
+        last_at = await tx.fetch_val(sa.text(
+            "SELECT last_auto_event_at FROM community_schedule WHERE id=1"))
+        if active or int(last_at or 0) + AUTO_EVENT_INTERVAL > now:
+            return None
+        title, message, effect = random.choice(AUTO_EVENTS)
+        row = await tx.fetch_one(sa.text(
+            "INSERT INTO admin_events (title,message,starts_at,ends_at,status,created_by,created_at,effect,multiplier) "
+            "VALUES (:title,:message,:start,:end,'active',0,:now,:effect,2) RETURNING id"
+        ).params(title=title, message=message, start=now, end=now + AUTO_EVENT_HOURS * 3600,
+                 now=now, effect=effect))
+        await tx.execute(sa.text("UPDATE community_schedule SET last_auto_event_at=:now WHERE id=1").params(now=now))
+        created = {"id": row["id"], "title": title, "message": message, "effect": effect}
+    if created:
+        await audit(0, 0, "event_started", {**created, "automatic": True})
+        await broadcast(f"✨ <b>Автоматическое событие: {html.escape(created['title'])}</b>\n"
+                        f"{html.escape(created['message'])}\n×2 · 6 часов.")
+    return created
 
 
 async def broadcast(text: str) -> None:
@@ -206,6 +403,9 @@ async def broadcast(text: str) -> None:
 async def stop_events(actor_uid: int) -> int:
     rows = await database.fetch_all("SELECT id,title FROM admin_events WHERE status='active'")
     await database.execute("UPDATE admin_events SET status='ended' WHERE status='active'")
+    if rows:
+        await database.execute(
+            "UPDATE community_schedule SET last_auto_event_at=:now WHERE id=1", {"now": int(time.time())})
     for row in rows:
         await audit(actor_uid, 0, "event_stopped", {"id": row["id"], "title": row["title"]})
     if rows:
@@ -227,17 +427,38 @@ async def end_season(actor_uid: int) -> tuple[bool, str]:
         winners = await tx.fetch_all(sa.text(
             "SELECT player_uid, score FROM season_scores WHERE season_id=:id ORDER BY score DESC, player_uid LIMIT 3"
         ).params(id=season["id"]))
+        participants = await tx.fetch_all(sa.text(
+            "SELECT player_uid FROM season_scores WHERE season_id=:id AND score>0 ORDER BY player_uid"
+        ).params(id=season["id"]))
         rewards = (30, 20, 10)
+        from services.economy import change_balances
+        if participants:
+            await tx.execute(sa.text(
+                "UPDATE users SET tokens=tokens+:reward WHERE uid IN "
+                "(SELECT player_uid FROM season_scores WHERE season_id=:season AND score>0)"
+            ).params(reward=PARTICIPATION_TOKENS, season=season["id"]))
         for rank, winner in enumerate(winners):
             reward = rewards[rank]
-            await tx.execute(sa.text("UPDATE users SET tokens=tokens+:reward WHERE uid=:uid").params(
-                reward=reward, uid=winner["player_uid"]))
+            await change_balances(tx, winner["player_uid"], {"tokens": reward})
+        clan_winners = await tx.fetch_all(sa.text(
+            "SELECT clan_id,score FROM clan_season_scores WHERE season_id=:id "
+            "ORDER BY score DESC,clan_id LIMIT 3"
+        ).params(id=season["id"]))
+        clan_rewards = (30000, 20000, 10000)
+        for rank, winner in enumerate(clan_winners):
+            await tx.execute(sa.text("UPDATE clans SET bank_gold=bank_gold+:reward WHERE id=:id").params(
+                reward=clan_rewards[rank], id=winner["clan_id"]))
     winner_records = [
         {"rank": rank + 1, "player_uid": winner["player_uid"], "score": winner["score"],
          "tokens": rewards[rank]}
         for rank, winner in enumerate(winners)
     ]
-    await audit(actor_uid, 0, "season_ended", {"season_id": season["id"], "winners": winner_records})
+    await audit(actor_uid, 0, "season_ended", {
+        "season_id": season["id"], "participants": len(participants),
+        "participation_tokens": PARTICIPATION_TOKENS, "winners": winner_records})
+    await audit(actor_uid, 0, "clan_season_ended", {"season_id": season["id"], "winners": [
+        {"rank": rank + 1, "clan_id": winner["clan_id"], "score": winner["score"], "gold": clan_rewards[rank]}
+        for rank, winner in enumerate(clan_winners)]})
     await broadcast(f"🏁 <b>Сезон «{html.escape(season['name'])}» завершён!</b> "
-                    "Награды за места 1–3: 30, 20 и 10 токенов.")
-    return True, f"Сезон «{season['name']}» завершён; награждено игроков: {len(winners)}."
+                    f"Все участники получили {PARTICIPATION_TOKENS} токенов; топ-3 получили призы 30, 20 и 10 токенов.")
+    return True, f"Сезон «{season['name']}» завершён; участников награждено: {len(participants)}."

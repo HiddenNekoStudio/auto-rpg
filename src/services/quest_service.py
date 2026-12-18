@@ -406,6 +406,10 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     """Успешное выполнение квеста"""
     
     xp, gold = calculate_rewards(quest.quest_type, player.level)
+    # Timed reward events apply to quest rewards as well as hunt/monster payouts.
+    from services.community_features import active_multiplier
+    xp *= await active_multiplier("xp")
+    gold *= await active_multiplier("gold")
     # ponytail: team_bonus для kill_boss удалён — колонки team_size в PlayerQuest нет,
     # getattr возвращал 1, блок был мёртв. Если командные квесты понадобятся — добавить
     # колонку team_size и пересчитать бонус здесь.
@@ -432,11 +436,8 @@ async def complete_quest(player: Player, quest: PlayerQuest, bot=None):
     tokens = getattr(quest, "bonus_tokens", 0) or 0
     if tokens:
         player.tokens = (player.tokens or 0) + tokens
-    await database.execute(
-        "UPDATE users SET totalxp = totalxp + :xp, gold = gold + :gold, "
-        "totalquests = totalquests + 1, tokens = tokens + :tok WHERE uid = :uid",
-        {"xp": xp, "gold": gold, "tok": tokens, "uid": player.uid},
-    )
+    from services.economy import credit_player
+    await credit_player(player.uid, {"totalxp": xp, "gold": gold, "tokens": tokens, "totalquests": 1}, "quest_reward")
     
     quest.status = "completed"
     quest.completed_at = int(time.time())
