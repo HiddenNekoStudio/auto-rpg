@@ -61,7 +61,7 @@ def hub_text(lang: str) -> str:
 
 
 def _monster_names(lang: str) -> dict[str, str]:
-    from game.factories import MonsterFactory
+    from core.factories import MonsterFactory
     return {
         m["id"]: (m["name_en"] if lang == "en" else m["name_ru"])
         for m in MonsterFactory.get_config()._data
@@ -108,7 +108,7 @@ async def nemesis_text(player, lang: str) -> str:
 
 def spellbook_text(player, lang: str) -> str:
     from game.acts import act_for_level, act_name
-    from game.spellbook import SPELLS, learned_ids, spell_name
+    from core.spellbook import SPELLS, learned_ids, spell_name
 
     known = set(learned_ids(player.achievement_progress))
     act = act_for_level(player.level)

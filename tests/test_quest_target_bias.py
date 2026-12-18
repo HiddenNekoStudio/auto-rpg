@@ -11,7 +11,7 @@ from data.quests import (
     monster_label,
     pick_kill_target,
 )
-from game.factories import MonsterFactory
+from core.factories import MonsterFactory
 from game.quests import check_quest_progress
 from plugins.monsters import _create_quest_target
 

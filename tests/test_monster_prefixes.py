@@ -12,7 +12,7 @@ from game.bestiary import (
     bestiary_entries,
     milestone_gold,
 )
-from game.monster_prefixes import (
+from core.monster_prefixes import (
     LEVEL_PREFIXES,
     NAMED_ELITE_CHANCE,
     generate_name,
@@ -57,9 +57,9 @@ def test_named_elite_chance_is_one_in_twenty_five():
 
 
 def test_is_named_elite_follows_random_roll():
-    with patch("game.monster_prefixes.random.random", return_value=0.0):
+    with patch("core.monster_prefixes.random.random", return_value=0.0):
         assert is_named_elite() is True
-    with patch("game.monster_prefixes.random.random", return_value=0.99):
+    with patch("core.monster_prefixes.random.random", return_value=0.99):
         assert is_named_elite() is False
 
 
