@@ -1,17 +1,8 @@
 #!/usr/bin/env python3
-"""
-VPN Monitor v5 - Stable Hysteria health checker.
-
-Key insight from v4: httpbin.org connectivity check fails because the URL
-is unreachable from the VPN server's network. VPN IS working (bot proves it).
-
-v5 changes:
-- Removed fragile HTTP connectivity check entirely
-- Health = server reachable (UDP) + proxy ports accepting TCP connections
-- No restart if tunnel is alive — just log and continue
-"""
+"""Monitor Hysteria traffic and fail over between configured endpoints."""
 
 import asyncio
+import io
 import json
 import logging
 import os
@@ -19,7 +10,9 @@ import shutil
 import signal
 import socket
 import sys
+import tarfile
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -31,6 +24,9 @@ CONTAINER_NAME = os.getenv("VPN_CONTAINER", "hysteria_vpn")
 DOCKER_SOCKET = os.getenv("DOCKER_SOCKET", "/var/run/docker.sock")
 CHECK_INTERVAL = int(os.getenv("CHECK_INTERVAL", "30"))
 SERVER_CHECK_TIMEOUT = int(os.getenv("SERVER_CHECK_TIMEOUT", "3"))
+VPN_HEALTH_URL = os.getenv("VPN_HEALTH_URL", "https://api.telegram.org/")
+VPN_IMAGE = os.getenv("VPN_IMAGE", "tobyxdd/hysteria:latest")
+VPN_PROBE_TIMEOUT = int(os.getenv("VPN_PROBE_TIMEOUT", "25"))
 VPN_CONFIG_PATH = os.getenv("VPN_CONFIG_PATH", "/etc/hysteria/config.yaml")
 SERVERS_FILE = os.getenv("SERVERS_FILE", "/app/servers.json")
 BACKUP_DIR = os.getenv("BACKUP_DIR", "/app/backups")
@@ -135,6 +131,19 @@ class ServerManager:
                 return server
         return None
 
+    @staticmethod
+    def endpoint_key(server: dict) -> tuple[str, int]:
+        return server["host"], int(server.get("port", 443))
+
+    def get_next_configured_server(self, excluded_endpoints: set[tuple[str, int]]) -> dict | None:
+        """Return the next configured endpoint not tried during this outage."""
+        current = self.endpoint_key(self.current_server) if self.current_server else None
+        for server in self.servers:
+            endpoint = self.endpoint_key(server)
+            if endpoint != current and endpoint not in excluded_endpoints:
+                return server
+        return None
+
     def _backup_config(self):
         if not self.config_path.exists():
             return
@@ -179,9 +188,12 @@ class DockerClient:
         connector = aiohttp.UnixConnector(path=self.socket_path)
         async with aiohttp.ClientSession(connector=connector) as session:
             async with session.request(method, url, **kwargs) as resp:
-                if resp.status == 204:
+                body = await resp.text()
+                if resp.status >= 400:
+                    raise RuntimeError(f"Docker API {method} {path} returned {resp.status}: {body[:300]}")
+                if not body:
                     return {}
-                return await resp.json()
+                return json.loads(body)
 
     async def get_container(self, name: str) -> dict | None:
         try:
@@ -206,6 +218,76 @@ class DockerClient:
         except Exception as e:
             logger.error(f"Restart failed: {e}")
             return False
+
+    async def probe_server(self, server: dict, config_path: Path, health_url: str) -> bool:
+        """Run an isolated Hysteria client against a candidate and probe its tunnel."""
+        probe_name = f"vpn-probe-{uuid.uuid4().hex[:10]}"
+        container_id = None
+        try:
+            containers = await self._request("GET", "/containers/json", params={"all": "true"})
+            vpn = next((c for c in containers if any(n.lstrip("/") == CONTAINER_NAME for n in c.get("Names", []))), None)
+            if not vpn:
+                logger.error("Cannot probe candidate: VPN container not found")
+                return False
+            details = await self._request("GET", f"/containers/{vpn['Id']}/json")
+            networks = details.get("NetworkSettings", {}).get("Networks", {})
+            if not networks:
+                logger.error("Cannot probe candidate: VPN container has no Docker network")
+                return False
+
+            with config_path.open() as f:
+                config = yaml.safe_load(f) or {}
+            config["server"] = f"{server['host']}:{server.get('port', 443)}"
+            config.setdefault("tls", {})["sni"] = server.get("sni", server["host"])
+            config.setdefault("http", {})["listen"] = "0.0.0.0:18080"
+            config.setdefault("socks5", {})["listen"] = "0.0.0.0:11080"
+            config_bytes = yaml.safe_dump(config, allow_unicode=True).encode()
+
+            archive = io.BytesIO()
+            with tarfile.open(fileobj=archive, mode="w") as tar:
+                info = tarfile.TarInfo("tmp/vpn-monitor-probe.yaml")
+                info.size = len(config_bytes)
+                tar.addfile(info, io.BytesIO(config_bytes))
+
+            created = await self._request(
+                "POST", f"/containers/create?name={probe_name}",
+                json={
+                    "Image": VPN_IMAGE,
+                    "Cmd": ["client", "-c", "/tmp/vpn-monitor-probe.yaml"],
+                    "HostConfig": {"NetworkMode": next(iter(networks)), "AutoRemove": True, "Memory": 96 * 1024 * 1024},
+                },
+            )
+            container_id = created["Id"]
+            await self._request(
+                "PUT", f"/containers/{container_id}/archive?path=/",
+                data=archive.getvalue(), headers={"Content-Type": "application/x-tar"},
+            )
+            await self._request("POST", f"/containers/{container_id}/start")
+
+            checker = ProxyChecker()
+            deadline = time.monotonic() + VPN_PROBE_TIMEOUT
+            while time.monotonic() < deadline:
+                if await checker.check_http_proxy(f"{probe_name}:18080", health_url):
+                    logger.info("Candidate VPN server %s passed isolated tunnel probe", server["host"])
+                    return True
+                await asyncio.sleep(1)
+            logger.warning("Candidate VPN server %s failed isolated tunnel probe", server["host"])
+            return False
+        except Exception as e:
+            logger.warning("Candidate VPN server %s probe failed: %s", server.get("host"), e)
+            return False
+        finally:
+            if container_id:
+                try:
+                    await self._request("POST", f"/containers/{container_id}/stop", params={"t": 1})
+                except Exception:
+                    pass
+                try:
+                    # AutoRemove removes running containers after stop, while a
+                    # created-but-never-started container still needs explicit cleanup.
+                    await self._request("DELETE", f"/containers/{container_id}?force=true&v=true")
+                except Exception:
+                    pass
 
 
 class ProxyChecker:
@@ -252,9 +334,26 @@ class ProxyChecker:
 
         return {"socks5": socks5_ok, "http": http_ok, "any": socks5_ok or http_ok}
 
+    async def check_vpn_traffic(self) -> bool:
+        """Verify a real HTTPS request through the configured HTTP proxy."""
+        return await self.check_http_proxy(self.http_host, VPN_HEALTH_URL)
+
+    async def check_http_proxy(self, proxy_host: str, health_url: str) -> bool:
+        proxy_url = f"http://{proxy_host}"
+        timeout = aiohttp.ClientTimeout(total=8)
+        try:
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.get(health_url, proxy=proxy_url, allow_redirects=False) as response:
+                    # Any normal origin response proves that the request crossed
+                    # the tunnel. A proxy error (407) or server-side 5xx does not.
+                    return 200 <= response.status < 500 and response.status != 407
+        except (aiohttp.ClientError, TimeoutError, OSError) as exc:
+            logger.debug("VPN traffic probe failed via proxy %s: %s", proxy_host, exc)
+            return False
+
 
 class VPMMonitor:
-    """VPN monitor — health = server UDP + proxy ports TCP."""
+    """Monitor VPN traffic through its proxy and fail over when it stops."""
 
     def __init__(self):
         self.docker = DockerClient()
@@ -263,6 +362,7 @@ class VPMMonitor:
         self.restart_count = 0
         self.last_restart_time = 0.0
         self.consecutive_failures = 0
+        self.tried_servers: set[tuple[str, int]] = set()
         self.running = True
         self.last_event_time = time.time()
         self.stats = {
@@ -287,19 +387,31 @@ class VPMMonitor:
 
     async def switch_server(self, reason: str) -> bool:
         logger.warning(f"Switching server — {reason}")
-        next_server = await self.server_mgr.get_next_server()
-        if not next_server:
-            logger.error("No reachable fallback servers")
+        if not await self.should_restart():
             return False
+        current = self.server_mgr.current_server
+        if current:
+            self.tried_servers.add(self.server_mgr.endpoint_key(current))
+        next_server = self.server_mgr.get_next_configured_server(self.tried_servers)
+        if not next_server:
+            logger.error("No untried fallback servers remain")
+            # Retry the configured list on a later outage check; endpoints may recover.
+            self.tried_servers.clear()
+            return False
+        if not await self.docker.probe_server(next_server, self.server_mgr.config_path, VPN_HEALTH_URL):
+            self.tried_servers.add(self.server_mgr.endpoint_key(next_server))
+            logger.warning("Skipping unavailable VPN server %s", next_server["host"])
+            return await self.switch_server("Candidate failed preflight")
+        if not await self.should_restart():
+            return False
+        self.tried_servers.add(self.server_mgr.endpoint_key(next_server))
         if self.server_mgr.update_config(next_server):
             self.stats["server_switches"] += 1
-            success = await self.docker.restart_container(CONTAINER_NAME)
+            success = await self.restart_vpn(f"Switching to {next_server['host']}")
             if success:
                 self.last_event_time = time.time()
-                self.restart_count = 0
                 self.consecutive_failures = 0
-                logger.info("VPN restarted with new server")
-                await asyncio.sleep(STARTUP_GRACE)
+                logger.info("VPN restarted with new server %s; checking traffic on next cycle", next_server["host"])
             return success
         return False
 
@@ -347,66 +459,26 @@ class VPMMonitor:
         if self.in_grace_period():
             return True
 
-        # 3. Server reachable? (UDP = QUIC tunnel alive)
-        current = self.server_mgr.current_server
-        if current:
-            server_ok = await self.server_mgr.check_server_reachable(
-                current["host"], current.get("port", 443)
-            )
-        else:
-            server_ok = False
-
-        # 4. Proxy ports accepting connections?
+        # A listening port is not enough: verify an actual HTTPS request over VPN.
         proxy = await self.proxy_checker.check_all()
+        traffic_ok = await self.proxy_checker.check_vpn_traffic() if proxy["http"] else False
 
-        # 5. Decision
-        if server_ok and proxy["any"]:
-            # HEALTHY: tunnel alive + proxy listening
+        if traffic_ok:
             self.restart_count = 0
             self.consecutive_failures = 0
-            logger.info("VPN healthy (server OK + proxy OK)")
+            self.tried_servers.clear()
+            logger.info("VPN healthy (HTTPS request succeeded through proxy)")
             return True
 
-        if server_ok and not proxy["any"]:
-            # Tunnel alive but ports dead — unusual, might recover
-            self.consecutive_failures += 1
-            logger.warning(
-                f"Server OK but proxy ports dead — "
-                f"failures: {self.consecutive_failures}/{CONSECUTIVE_FAILURES_REQUIRED}"
-            )
-            if self.consecutive_failures >= CONSECUTIVE_FAILURES_REQUIRED:
-                await self.restart_vpn("Proxy ports dead despite server reachable")
-                self.consecutive_failures = 0
+        self.consecutive_failures += 1
+        logger.warning("VPN traffic unavailable — failures: %s/%s", self.consecutive_failures, CONSECUTIVE_FAILURES_REQUIRED)
+        if self.consecutive_failures < CONSECUTIVE_FAILURES_REQUIRED:
             return False
 
-        if not server_ok and proxy["any"]:
-            # Ports accepting but server unreachable — might be DNS/proxy issue
-            self.consecutive_failures += 1
-            logger.warning(
-                f"Server unreachable but proxy ports up — "
-                f"failures: {self.consecutive_failures}/{CONSECUTIVE_FAILURES_REQUIRED}"
-            )
-            if self.consecutive_failures >= CONSECUTIVE_FAILURES_REQUIRED:
-                switched = await self.switch_server("Server unreachable")
-                if not switched:
-                    await self.restart_vpn("Server unreachable, no fallback")
-                self.consecutive_failures = 0
-            return False
-
-        if not server_ok and not proxy["any"]:
-            # Everything down
-            self.consecutive_failures += 1
-            logger.warning(
-                f"Everything down — "
-                f"failures: {self.consecutive_failures}/{CONSECUTIVE_FAILURES_REQUIRED}"
-            )
-            if self.consecutive_failures >= CONSECUTIVE_FAILURES_REQUIRED:
-                switched = await self.switch_server("Server + proxy both down")
-                if not switched:
-                    await self.restart_vpn("No fallback")
-                self.consecutive_failures = 0
-            return False
-
+        self.consecutive_failures = 0
+        switched = await self.switch_server("VPN traffic probe failed")
+        if not switched:
+            logger.error("Could not switch VPN server; check restart limits, Docker access, and server list")
         return False
 
     async def run(self):

@@ -57,10 +57,13 @@ nano .env  # set TELEGRAM_TOKEN
 # 2. Create data directory
 mkdir -p data
 
-# 3. First start: build the local fallback image (6 containers)
+# 3. If VPN_ENABLED=1, start VPN and wait for its health check first
+docker compose --profile vpn up -d --wait vpn
+
+# 4. Build and start the application services
 docker compose up -d --build
 
-# 4. View logs
+# 5. View logs
 docker compose logs -f autorpg
 ```
 
@@ -68,11 +71,11 @@ docker compose logs -f autorpg
 
 | Service | Purpose |
 |---------|---------|
-| `vpn` | Hysteria VPN client for Telegram API access in restricted networks |
+| `vpn` | Optional Hysteria VPN client for Telegram API access in restricted networks |
 | `postgres` | PostgreSQL 16 database |
 | `autorpg` | The main bot application |
 | `monitor` | Web dashboard on local port `127.0.0.1:8082` (use an SSH tunnel or reverse proxy for remote access) |
-| `vpn_monitor` | Monitors VPN health, auto-restarts on failure |
+| `vpn_monitor` | Optional VPN health monitor with tested server failover |
 | `watchtower` | Pulls a new `autorpg` image and restarts the bot after publication |
 
 ### Automatic deployment from GitHub
@@ -84,6 +87,34 @@ image every `WATCHTOWER_POLL_INTERVAL` seconds (default: `300`) and restarts onl
 `autorpg` when its digest changes. Before the first push that includes this
 workflow, use `docker compose up -d --build`: Compose creates a local fallback
 image under the same tag.
+
+### VPN on/off
+
+Set `VPN_ENABLED=1` in `.env` to enable the VPN client and automatic failover.
+Compose activates the `vpn` profile through `COMPOSE_PROFILES`; the bot uses the
+VPN proxy. Starting the `vpn` service also starts `vpn_monitor` automatically.
+Start the VPN and wait until it is healthy before starting the rest:
+
+```bash
+docker compose --profile vpn up -d --wait vpn
+docker compose up -d --build
+```
+
+To run the bot without VPN, clear `VPN_ENABLED` in `.env`, stop any VPN
+containers left from the previous mode, and recreate the application services:
+
+```bash
+docker compose --profile vpn stop vpn vpn_monitor
+docker compose up -d --build
+```
+
+With `VPN_ENABLED` empty, the VPN services are excluded and the bot connects to
+Telegram directly. Its database, game services, and dashboard continue to run.
+
+VPN endpoint addresses are kept in the local-only
+`vpn_monitor/servers.local.json` file, which is excluded from Git. Keep this
+file on the deployment host or transfer it through a private channel; do not
+commit it. Compose mounts this file into `vpn_monitor` at runtime.
 
 For a private GitHub Container Registry package, create a separate Docker
 configuration for Watchtower on the server. It must contain an `auths` entry;
@@ -199,6 +230,7 @@ and world-raid rewards use transactional receipts to prevent duplicate payouts.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TELEGRAM_PROXY` | — | SOCKS5 proxy URL (`socks5://host:port`) |
+| `VPN_ENABLED` | `1` in `.env.example` | Set to `1` to enable VPN and automatic failover; clear it for direct bot connections |
 | `TELEGRAM_POLL_TIMEOUT` | `20` | Telegram long-poll duration in seconds |
 | `USE_REDIS` | `false` | Enable Redis for PlayerState caching and fast idle XP |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection URL |

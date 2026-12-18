@@ -3,6 +3,8 @@
 .env.*
 .watchtower/
 config.yaml
+vpn_monitor/servers.local.json
+loggs.txt
 *.pem
 id_rsa*
 
