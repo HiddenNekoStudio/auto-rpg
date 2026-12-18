@@ -30,4 +30,7 @@ jobs:
           DB_PATH: /tmp/autorpg-ci.db
         run: alembic -c alembic.ini upgrade head
       - name: Validate Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          API_TOKEN: ci-only-api-token
         run: docker compose config --quiet

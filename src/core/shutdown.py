@@ -4,7 +4,6 @@ core/shutdown.py — Graceful shutdown для бота
 import asyncio
 import logging
 import signal
-import sys
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +13,7 @@ class GracefulShutdown:
     
     def __init__(self, app):
         self._app = app
-        self._shutdown = False
+        self._shutdown_started = False
         self._tasks = []
     
     def register(self):
@@ -37,19 +36,16 @@ class GracefulShutdown:
     
     async def _shutdown(self):
         """Выполняет graceful shutdown"""
-        if self._shutdown:
+        if self._shutdown_started:
             logger.warning("Shutdown already in progress")
             return
             
-        self._shutdown = True
+        self._shutdown_started = True
         logger.info("Starting graceful shutdown...")
         
         try:
-            # 1. Останавливаем Telegram polling
-            logger.info("Stopping Telegram bot...")
-            self._app.stop()
-            
-            # 2. Отменяем все активные задачи
+            # Stop run_polling through PTB so its updater, application and
+            # post_shutdown hook follow the normal lifecycle.
             if self._tasks:
                 logger.info(f"Cancelling {len(self._tasks)} tasks...")
                 for task in self._tasks:
@@ -58,21 +54,11 @@ class GracefulShutdown:
                 # Ждём отмены
                 await asyncio.gather(*self._tasks, return_exceptions=True)
             
-            # 3. Закрываем соединение с БД
-            logger.info("Closing database connection...")
-            from db import database
-            try:
-                await database.disconnect()
-            except Exception as e:
-                logger.warning(f"Database disconnect error: {e}")
-            
-            logger.info("Graceful shutdown complete")
+            logger.info("Requesting Telegram application shutdown...")
+            self._app.stop_running()
             
         except Exception as e:
             logger.exception(f"Shutdown error: {e}")
-        finally:
-            # Принудительный выход
-            sys.exit(0)
     
     def register_task(self, task):
         """Регистрирует задачу для отмены при shutdown"""

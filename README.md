@@ -122,10 +122,10 @@ All configuration is via environment variables (`.env` file).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DBTYPE` | `sqlite+aiosqlite` | Driver: `sqlite+aiosqlite`, `mysql+aiomysql`, or `postgresql+asyncpg` |
+| `DBTYPE` | `sqlite+aiosqlite` | Driver: `sqlite+aiosqlite` or `postgresql+asyncpg` |
 | `DB_PATH` | `autorpg.db` | SQLite file path |
 | `DBUSER` | `autorpg` | Database user |
-| `DBPASS` | `autorpg_pass` | Database password |
+| `DBPASS` | — | Database password; required for network databases |
 | `DBHOST` | `localhost` | Database host |
 | `DBPORT` | `5432` | Database port |
 | `DBNAME` | `autorpg` | Database name |
@@ -243,7 +243,7 @@ Register via decorator, auto-loaded at startup. Active plugins: monsters, passiv
 | Language | Python 3.12+ |
 | Telegram | python-telegram-bot v20+ (async) |
 | ORM | ormar (async, on SQLAlchemy + databases) |
-| Database | PostgreSQL (prod), SQLite (dev), MySQL supported |
+| Database | PostgreSQL (prod), SQLite (dev) |
 | Migrations | Alembic |
 | Caching | Optional Redis |
 | HTTP | aiohttp (health/API server) |

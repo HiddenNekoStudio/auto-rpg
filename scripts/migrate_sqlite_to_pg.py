@@ -10,7 +10,7 @@ Usage:
         --pg-host localhost \
         --pg-port 5432 \
         --pg-user autorpg \
-        --pg-pass autorpg_pass \
+        --pg-pass "$DBPASS" \
         --pg-db autorpg
 
 Requires: pip install aiosqlite asyncpg sqlalchemy databases
@@ -18,6 +18,7 @@ Requires: pip install aiosqlite asyncpg sqlalchemy databases
 import argparse
 import asyncio
 import json
+import os
 
 import aiosqlite
 import asyncpg
@@ -28,13 +29,23 @@ PG_CONFIG = {
     "host": "localhost",
     "port": 5432,
     "user": "autorpg",
-    "password": "autorpg_pass",
+    "password": os.getenv("DBPASS"),
     "database": "autorpg",
 }
 
 JSON_COLUMNS = {
     "users": ["weapon", "shield", "helmet", "chest", "gloves", "boots", "ring", "amulet", "state_context"],
     "bosses": ["equipment", "skills"],
+}
+
+# SQLite stores Boolean values as integers. asyncpg requires actual bools for
+# PostgreSQL Boolean columns, so convert them explicitly before insertion.
+BOOLEAN_COLUMNS = {
+    "player_quests": {"location_locked"},
+    "bosses": {"defeated"},
+    "users": {"online", "onquest", "optin", "auto_quest_unlocked", "onboarding_done"},
+    "player_pets": {"equipped"},
+    "player_gems": {"equipped"},
 }
 
 SERIAL_TABLES = [
@@ -73,7 +84,13 @@ async def get_column_names(sqlite_path: str, table: str) -> list[str]:
         return [row[1] for row in rows]
 
 
-async def copy_table(sqlite_path: str, pg_pool, table: str, columns: list[str], batch_size: int = 500):
+async def get_row_count(sqlite_path: str, table: str) -> int:
+    async with aiosqlite.connect(sqlite_path) as db:
+        cursor = await db.execute(f"SELECT COUNT(*) FROM {table}")
+        return (await cursor.fetchone())[0]
+
+
+async def copy_table(sqlite_path: str, pg_conn, table: str, columns: list[str], batch_size: int = 500):
     """Copy one table from SQLite to PostgreSQL."""
     # Read from SQLite
     async with aiosqlite.connect(sqlite_path) as sqlite_db:
@@ -89,43 +106,40 @@ async def copy_table(sqlite_path: str, pg_pool, table: str, columns: list[str], 
         json_cols = JSON_COLUMNS.get(table, [])
         total = 0
 
-        async with pg_pool.acquire() as conn:
-            while True:
-                rows = await cursor.fetchmany(batch_size)
-                if not rows:
-                    break
+        while True:
+            rows = await cursor.fetchmany(batch_size)
+            if not rows:
+                break
 
-                for row in rows:
-                    values = list(row)
-                    # Convert JSON string columns to actual JSON for PostgreSQL
-                    for i, col in enumerate(col_names):
-                        if col in json_cols and isinstance(values[i], str):
-                            try:
-                                values[i] = json.loads(values[i])
-                            except (json.JSONDecodeError, TypeError):
-                                pass
-                        # Handle SQLite boolean (0/1) → PostgreSQL boolean
-                        if isinstance(values[i], int):
-                            pass  # PostgreSQL accepts ints for boolean columns
+            for row in rows:
+                values = list(row)
+                for i, col in enumerate(col_names):
+                    if col in json_cols and isinstance(values[i], str):
+                        try:
+                            values[i] = json.loads(values[i])
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+                    if col in BOOLEAN_COLUMNS.get(table, set()) and values[i] is not None:
+                        values[i] = bool(values[i])
 
-                    try:
-                        await conn.execute(insert_sql, *values)
-                        total += 1
-                    except Exception as e:
-                        print(f"  Error inserting row {total+1} into {table}: {e}")
-                        print(f"  Values: {values[:3]}...")
+                try:
+                    await pg_conn.execute(insert_sql, *values)
+                except Exception as exc:
+                    raise RuntimeError(f"Failed to copy row {total + 1} from table {table}") from exc
+                total += 1
 
         print(f"  Copied {total} rows to {table}")
+        return total
 
 
-async def reset_sequences(pg_pool):
+async def reset_sequences(pg_conn):
     """Reset PostgreSQL sequences after data copy."""
-    async with pg_pool.acquire() as conn:
-        for table in SERIAL_TABLES:
-            try:
-                await conn.execute(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE((SELECT MAX(id) FROM {table}), 1))")
-            except Exception as e:
-                print(f"  Warning: sequence reset for {table}: {e}")
+    for table in SERIAL_TABLES:
+        await pg_conn.execute(
+            f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+            f"COALESCE((SELECT MAX(id) FROM {table}), 1), "
+            f"(SELECT MAX(id) IS NOT NULL FROM {table}))"
+        )
 
 
 async def main():
@@ -138,6 +152,8 @@ async def main():
     parser.add_argument("--pg-db", default=PG_CONFIG["database"])
     parser.add_argument("--batch-size", type=int, default=500)
     args = parser.parse_args()
+    if not args.pg_pass:
+        parser.error("set DBPASS or pass --pg-pass")
 
     print("Step 1: Reading SQLite schema...")
     schema = await get_sqlite_schema(args.sqlite)
@@ -156,7 +172,6 @@ async def main():
     print("  Connected")
 
     print("\nStep 3: Creating schema via Alembic...")
-    import os
     import subprocess
     import sys
     alembic_dir = os.path.join(os.path.dirname(__file__), "..")
@@ -177,29 +192,41 @@ async def main():
         print(f"  Alembic failed: {result.stderr}")
         print("  Make sure PostgreSQL is running and accessible")
         await pg_pool.close()
-        return
+        raise SystemExit(result.returncode)
     print("  Schema created")
 
     print("\nStep 4: Copying data table by table...")
-    for table in TABLE_ORDER:
-        if table not in schema:
-            print(f"  Skipping {table} (not in SQLite)")
-            continue
-        print(f"  Copying {table}...")
-        columns = await get_column_names(args.sqlite, table)
-        await copy_table(args.sqlite, pg_pool, table, columns, args.batch_size)
+    try:
+        async with pg_pool.acquire() as conn:
+            async with conn.transaction():
+                source_counts = {}
+                for table in TABLE_ORDER:
+                    if table not in schema:
+                        print(f"  Skipping {table} (not in SQLite)")
+                        continue
+                    print(f"  Copying {table}...")
+                    columns = await get_column_names(args.sqlite, table)
+                    source_counts[table] = await get_row_count(args.sqlite, table)
+                    copied_count = await copy_table(args.sqlite, conn, table, columns, args.batch_size)
+                    if copied_count != source_counts[table]:
+                        raise RuntimeError(
+                            f"Copied row count mismatch for {table}: "
+                            f"SQLite={source_counts[table]}, copied={copied_count}"
+                        )
 
-    print("\nStep 5: Resetting sequences...")
-    await reset_sequences(pg_pool)
+                print("\nStep 5: Resetting sequences...")
+                await reset_sequences(conn)
 
-    print("\nStep 6: Verifying...")
-    async with pg_pool.acquire() as conn:
-        for table in TABLE_ORDER:
-            if table in schema:
-                count = await conn.fetchval(f"SELECT COUNT(*) FROM {table}")
-                print(f"  {table}: {count} rows")
-
-    await pg_pool.close()
+                print("\nStep 6: Verifying...")
+                for table, expected_count in source_counts.items():
+                    actual_count = await conn.fetchval(f"SELECT COUNT(*) FROM {table}")
+                    print(f"  {table}: SQLite={expected_count}, PostgreSQL={actual_count}")
+                    if actual_count != expected_count:
+                        raise RuntimeError(
+                            f"Row count mismatch for {table}: SQLite={expected_count}, PostgreSQL={actual_count}"
+                        )
+    finally:
+        await pg_pool.close()
     print("\n✅ Migration complete!")
     print("Now update docker-compose.yml and restart with:")
 

@@ -420,12 +420,14 @@ def setup_api_routes(app: web.Application):
 
 
 def _requires_auth(handler):
-    """Защита API-роутов Bearer-токеном, если задан API_TOKEN (иначе — без изменений)."""
+    """Защита API-роутов; если секрет не настроен, закрыть доступ."""
     token = os.getenv("API_TOKEN")
-    if not token:
-        return handler
 
     async def wrapped(request):
+        if not token:
+            return web.json_response(
+                {"error": "API authentication is not configured"}, status=503
+            )
         auth = request.headers.get("Authorization", "")
         if auth != f"Bearer {token}":
             return web.json_response({"error": "Unauthorized"}, status=401)

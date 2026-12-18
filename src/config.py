@@ -84,13 +84,13 @@ IDLE_XP_RATE_EXTENDED = 0.05  # 5%
 # =============================================
 #   НАСТРОЙКИ БАЗЫ ДАННЫХ
 # =============================================
-# Тип: sqlite+aiosqlite, mysql+aiomysql, postgresql+asyncpg
+# Тип: sqlite+aiosqlite или postgresql+asyncpg
 DBTYPE = os.getenv("DBTYPE", "postgresql+asyncpg")
 DBNAME = os.getenv("DBNAME", "autorpg")
 # Путь к файлу SQLite (только для DBTYPE=sqlite+aiosqlite)
 DB_PATH = os.getenv("DB_PATH", "data/autorpg.db")
 DBUSER = os.getenv("DBUSER", "autorpg")
-DBPASS = os.getenv("DBPASS", "autorpg_pass")
+DBPASS = os.getenv("DBPASS", "")
 DBHOST = os.getenv("DBHOST", "localhost")
 
 def _safe_int(value, default=5432):

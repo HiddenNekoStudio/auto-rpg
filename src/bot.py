@@ -300,7 +300,7 @@ def main():
     # Middleware — о��новляет lastlogin и online=True при любом взаимодействии
     import datetime as _dt
 
-    from telegram.ext import TypeHandler
+    from telegram.ext import ApplicationHandlerStop, TypeHandler
 
     from db import Player as _Player
 
@@ -328,7 +328,7 @@ def main():
         
         # Проверяем — если None, можно обрабатывать
         if _user_message_time.get(uid) is not None:
-            return  # Rate limited
+            raise ApplicationHandlerStop  # Stop this update before gameplay handlers
         
         # Устанавливаем flag
         _user_message_time.set(uid, True)
