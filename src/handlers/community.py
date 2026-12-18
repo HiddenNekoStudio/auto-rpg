@@ -8,18 +8,18 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 import config as cfg
+from core.telegram_utils import safe_edit
 from db import Clan, ClanMember, Player, PlayerGem, database
 from services import community_features as community
 
 
-async def cmd_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def build_season_text() -> str:
     now = int(time.time())
     season = await database.fetch_one(
         "SELECT id,name,starts_at,ends_at,status FROM game_seasons WHERE status IN ('active','ended') "
         "ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END,id DESC LIMIT 1")
     if not season:
-        await update.message.reply_text("Сезон ещё не запускался.")
-        return
+        return "Сезон ещё не запускался."
     rows = await database.fetch_all(
         "SELECT s.player_uid,p.name,s.score,s.kills,s.bosses FROM season_scores s "
         "JOIN users p ON p.uid=s.player_uid WHERE s.season_id=:id "
@@ -30,7 +30,17 @@ async def cmd_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
                  for i, r in enumerate(rows, 1))
     if not rows:
         lines.append("Пока нет результатов.")
-    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+    return "\n".join(lines)
+
+
+async def cmd_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(await build_season_text(), parse_mode="HTML")
+
+
+async def callback_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await safe_edit(query, await build_season_text(), parse_mode="HTML")
 
 
 async def cmd_admin_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -60,25 +70,32 @@ async def cmd_admin_season(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"Сезон «{name}» запущен на {hours} ч.")
 
 
-async def cmd_clanmission(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    member = await ClanMember.objects.filter(player_uid=update.effective_user.id).get_or_none()
+async def build_clanmission_text(uid: int) -> str:
+    member = await ClanMember.objects.filter(player_uid=uid).get_or_none()
     clan = await Clan.objects.get_or_none(id=member.clan_id) if member else None
     if not clan:
-        await update.message.reply_text("Для клановых заданий нужно вступить в клан.")
-        return
+        return "Для клановых заданий нужно вступить в клан."
     row = await database.fetch_one(
         "SELECT kind,target,progress,reward_gold,ends_at,status FROM clan_missions "
         "WHERE clan_id=:id ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END,id DESC LIMIT 1",
         {"id": clan.id})
     if not row:
-        await update.message.reply_text("Для клана пока нет заданий.")
-        return
+        return "Для клана пока нет заданий."
     label = {"kill": "победить монстров", "boss": "победить боссов", "xp": "заработать XP"}.get(row["kind"], row["kind"])
     left = max(0, row["ends_at"] - int(time.time()))
     state = "выполнено" if row["status"] == "completed" else "активно" if left else "истекло"
-    await update.message.reply_text(
-        f"🏰 <b>Задание клана</b> ({state})\n{label}: {row['progress']}/{row['target']}\n"
-        f"Награда в банк: {row['reward_gold']} золота · осталось {left // 3600} ч.", parse_mode="HTML")
+    return (f"🏰 <b>Задание клана</b> ({state})\n{label}: {row['progress']}/{row['target']}\n"
+            f"Награда в банк: {row['reward_gold']} золота · осталось {left // 3600} ч.")
+
+
+async def cmd_clanmission(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(await build_clanmission_text(update.effective_user.id), parse_mode="HTML")
+
+
+async def callback_clanmission(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await safe_edit(query, await build_clanmission_text(query.from_user.id), parse_mode="HTML")
 
 
 async def cmd_admin_clanmission(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -110,7 +127,9 @@ async def cmd_admin_clanmission(update: Update, context: ContextTypes.DEFAULT_TY
                           {"kind": kind, "target": target, "count": created, "reward_gold": reward})
     if created:
         objective = {"kill": "победить монстров", "boss": "победить боссов", "xp": "заработать XP"}[kind]
-        await community.broadcast(f"🏰 <b>Новое задание клана:</b> {objective} · цель {target}. Смотрите /clanmission.")
+        await community.broadcast(
+            f"🏰 <b>Новое задание клана:</b> {objective} · цель {target}. Смотрите /clanmission.",
+            reply_markup=community.activity_markup("clanmission"))
     await update.message.reply_text(f"Задание выдано {created} кланам; награда — {reward} золота в банк.")
 
 
@@ -257,7 +276,9 @@ async def cmd_admin_event_create(update: Update, context: ContextTypes.DEFAULT_T
          "effect": effect, "multiplier": 2 if effect in {"xp", "gold"} else 1})
     await community.audit(update.effective_user.id, 0, "event_started", {"id": row["id"], "title": title})
     effect_text = f" · бонус ×2 {effect}" if effect in {"xp", "gold"} else ""
-    await community.broadcast(f"📣 <b>{html.escape(title)}</b>\n{html.escape(message)}{effect_text}\nСобытие активно {hours} ч.")
+    await community.broadcast(
+        f"📣 <b>{html.escape(title)}</b>\n{html.escape(message)}{effect_text}\nСобытие активно {hours} ч.",
+        reply_markup=community.activity_markup("event"))
     await update.message.reply_text(f"Событие #{row['id']} запущено.")
 
 
@@ -268,20 +289,29 @@ async def cmd_admin_event_stop(update: Update, context: ContextTypes.DEFAULT_TYP
     await update.message.reply_text(f"Завершено событий: {count}.")
 
 
-async def cmd_event(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def build_event_text() -> str:
     now = int(time.time())
     rows = await database.fetch_all(
         "SELECT title,message,ends_at,effect,multiplier FROM admin_events WHERE status='active' AND starts_at<=:now AND ends_at>:now "
         "ORDER BY ends_at", {"now": now})
     if not rows:
-        await update.message.reply_text("Сейчас временных событий нет.")
-        return
+        return "Сейчас временных событий нет."
     lines = ["📣 <b>Активные события</b>"]
     for row in rows:
         effect = "" if row["effect"] == "message" else f"\nБонус: ×{row['multiplier']} {html.escape(row['effect'])}"
         lines.append(f"\n<b>{html.escape(row['title'])}</b>\n{html.escape(row['message'])}{effect}\n"
                      f"Осталось: {max(0,row['ends_at']-now)//3600} ч.")
-    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+    return "\n".join(lines)
+
+
+async def cmd_event(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(await build_event_text(), parse_mode="HTML")
+
+
+async def callback_event(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await safe_edit(query, await build_event_text(), parse_mode="HTML")
 
 
 async def cmd_contracts(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -500,3 +530,6 @@ def register(app: Application):
     ):
         app.add_handler(CommandHandler(command, handler))
     app.add_handler(CallbackQueryHandler(callback_trade, pattern=r"^trade_(accept|decline):\d+$"))
+    app.add_handler(CallbackQueryHandler(callback_season, pattern="^season_open$"))
+    app.add_handler(CallbackQueryHandler(callback_event, pattern="^event_open$"))
+    app.add_handler(CallbackQueryHandler(callback_clanmission, pattern="^clanmission_open$"))

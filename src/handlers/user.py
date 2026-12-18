@@ -541,11 +541,15 @@ async def _profile_text_async(player) -> str:
     lines.append(SEP)
 
     # ── Equipment ──
-    lines.append(f"🎒 <b>{'Снаряжение' if lang != 'en' else 'Equipment'}</b>")
+    equipment_lines = []
     for slot in cfg.WEAPON_SLOTS:
         item = getattr(player, slot)
         if item:
-            lines.append(f"{SLOT_ICON.get(slot, '•')} {item_string(item, lang)}")
+            equipment_lines.append(f"{SLOT_ICON.get(slot, '•')} {item_string(item, lang)}")
+    if equipment_lines:
+        equipment_text = "\n".join(equipment_lines)
+        lines.append(f"🎒 <b>{'Снаряжение' if lang != 'en' else 'Equipment'}</b>")
+        lines.append(f"<blockquote expandable>{equipment_text}</blockquote>")
 
     # ── Racial skills ──
     from game.skills.base import SkillRegistry as ActiveSkillRegistry
@@ -606,14 +610,14 @@ async def _profile_text_async(player) -> str:
         if has_racial:
             lines.append(SEP)
             lines.append(f"🧬 <b>{'Расовые навыки' if lang != 'en' else 'Racial Skills'}</b>")
-            lines.extend(racial_lines)
+            racial_text = "\n".join(racial_lines)
+            lines.append(f"<blockquote expandable>{racial_text}</blockquote>")
 
     # ── Equipped passives ──
     equipped_passives = await PassiveSkillRegistry.get_equipped_passives(player.uid)
     non_racial_equipped = [ep for ep in equipped_passives if ep.passive_id != racial_passive_id]
     if non_racial_equipped:
-        lines.append(SEP)
-        lines.append(f"🎯 <b>{'Пассивные навыки' if lang != 'en' else 'Passive Skills'}</b>")
+        passive_lines = []
         for ep in non_racial_equipped:
             effect = PassiveRegistry.get(ep.passive_id)
             if not effect:
@@ -623,7 +627,12 @@ async def _profile_text_async(player) -> str:
             threshold = xp_threshold_for_level(level)
             xp        = ep.xp_progress
             bar       = skill_bar(xp, threshold)
-            lines.append(f"{effect.icon} {name} Lv.{level}  {bar} {xp}/{threshold}")
+            passive_lines.append(f"{effect.icon} {name} Lv.{level}  {bar} {xp}/{threshold}")
+        if passive_lines:
+            lines.append(SEP)
+            lines.append(f"🎯 <b>{'Пассивные навыки' if lang != 'en' else 'Passive Skills'}</b>")
+            passive_text = "\n".join(passive_lines)
+            lines.append(f"<blockquote expandable>{passive_text}</blockquote>")
 
     return "\n".join(lines)
 
