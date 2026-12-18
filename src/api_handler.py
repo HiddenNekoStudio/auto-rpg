@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import time
+from decimal import Decimal
 
 from aiohttp import web
 
@@ -41,6 +42,13 @@ ALLOWED_TABLES = TABLES_LIST  # whitelist for SQL queries
 _BOT_START_TIME = int(time.time())
 
 
+def _json_default(value):
+    """Serialize PostgreSQL numeric values returned by asyncpg."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 async def handle_stats(request):
     try:
         total_players = await Player.objects.count()
@@ -67,6 +75,26 @@ async def handle_stats(request):
             FROM users
         """, {"now_ts": now_ts})
 
+        # PostgreSQL returns Decimal for SUM(integer/bigint); normalize the
+        # aggregate values before passing them to aiohttp's JSON encoder.
+        aggregate_stats = {
+            key: int(agg[key] or 0)
+            for key in (
+                "total_xp",
+                "total_gold",
+                "total_tokens",
+                "total_quests",
+                "total_monster_kills",
+                "total_deaths",
+                "total_online_all",
+                "total_idle_all",
+                "total_offline_all",
+                "current_idle_seconds",
+                "current_online_seconds",
+                "total_age",
+            )
+        }
+
         # ponytail: счётчика настоящих убийств нет в схеме; считаем уникальных боссов
         bosses_defeated_distinct = await Boss.objects.filter(defeated_by__gt=0).count()
 
@@ -85,7 +113,7 @@ async def handle_stats(request):
         except Exception:
             pass
 
-        avg_account_age = int(agg["total_age"] / total_players) if total_players else 0
+        avg_account_age = aggregate_stats["total_age"] // total_players if total_players else 0
 
         total_pets = await PlayerPet.objects.count()
         active_dungeons = await DungeonRun.objects.filter(status="active").count()
@@ -97,20 +125,20 @@ async def handle_stats(request):
             "total_players": total_players,
             "online_now": online_now,
             "idle_now": idle_now,
-            "total_xp": agg["total_xp"],
-            "total_gold": agg["total_gold"],
-            "total_tokens": agg["total_tokens"],
-            "total_quests": agg["total_quests"],
-            "total_monster_kills": agg["total_monster_kills"],
-            "total_deaths": agg["total_deaths"],
+            "total_xp": aggregate_stats["total_xp"],
+            "total_gold": aggregate_stats["total_gold"],
+            "total_tokens": aggregate_stats["total_tokens"],
+            "total_quests": aggregate_stats["total_quests"],
+            "total_monster_kills": aggregate_stats["total_monster_kills"],
+            "total_deaths": aggregate_stats["total_deaths"],
             "total_boss_kills": bosses_defeated_distinct,
             "total_rows": total_rows,
             "db_size": db_size,
-            "total_online_seconds_all": agg["total_online_all"],
-            "total_idle_seconds_all": agg["total_idle_all"],
-            "total_offline_seconds_all": agg["total_offline_all"],
-            "current_idle_seconds": agg["current_idle_seconds"],
-            "current_online_seconds": agg["current_online_seconds"],
+            "total_online_seconds_all": aggregate_stats["total_online_all"],
+            "total_idle_seconds_all": aggregate_stats["total_idle_all"],
+            "total_offline_seconds_all": aggregate_stats["total_offline_all"],
+            "current_idle_seconds": aggregate_stats["current_idle_seconds"],
+            "current_online_seconds": aggregate_stats["current_online_seconds"],
             "avg_account_age_seconds": avg_account_age,
             "total_pets": total_pets,
             "active_dungeons": active_dungeons,
@@ -119,7 +147,7 @@ async def handle_stats(request):
             "active_raid_boss": ({"id": active_raid_boss.id, "name": active_raid_boss.name,
                                   "level": active_raid_boss.level, "hp": active_raid_boss.hp,
                                   "max_hp": active_raid_boss.max_hp} if active_raid_boss else None),
-        })
+        }, dumps=lambda data: json.dumps(data, default=_json_default))
     except Exception as e:
         logger.error(f"Stats API error: {e}")
         return web.json_response({"error": "Internal server error"}, status=500)
