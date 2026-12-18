@@ -135,16 +135,28 @@ All configuration is via environment variables (`.env` file).
 | Command | Purpose |
 |---------|---------|
 | `/season` | Show the active or most recent seasonal ranking |
+| `/clanseason` | Show the active season's clan ranking |
 | `/clanmission` | Show the clan's shared mission and progress |
 | `/trade <player_id> <gem_id> <gold>` | Offer an un-equipped gem for gold |
 | `/trades` | Review and accept or decline incoming offers |
+| `/market` | Browse gem listings; `/market sell <gem_id> <price>` or `/market buy <listing_id>` |
+| `/contracts` | Show weekly kill, boss, and XP contracts |
+| `/inbox` | View queued rewards; claim with `/inbox <reward_id>` |
 | `/notify on\|off\|status` | Control game notifications |
 | `/event` | Show active timed announcements |
 
 Administrators can use `/admin_season`, `/admin_clanmission`,
 `/admin_event_create`, `/admin_event_stop`, and `/audit`. The `/admin`
 panel has a community section with command syntax. Seasons award tokens to the
-top three players; completed clan missions credit the clan bank.
+top three players; completed clan missions credit the clan bank. Seasons
+start automatically for seven days, award 5 tokens to each participant, and
+give the top three additional prizes of 30, 20, and 10 tokens. Admins can end
+a season early with `/admin_season end`; the next season starts immediately.
+Clan top-three rewards are paid into clan banks. Market listings last seven days;
+buyers pay the listed price plus a 2% gold fee. Weekly contract rewards are
+queued in the inbox. A generated six-hour XP or gold event starts daily; admins
+can end it with `/admin_event_stop`. Timed events can announce a message or double XP/gold
+rewards with `/admin_event_create <hours> [xp|gold|message] <title> | <message>`.
 
 ### Game Tuning
 
