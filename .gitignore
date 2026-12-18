@@ -43,6 +43,7 @@ src/graphify-out
 *.log
 logs/
 backups/
+/docker-compose.override.yml
 
 # === OS / редакторы ===
 .DS_Store
