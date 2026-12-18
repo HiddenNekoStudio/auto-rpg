@@ -82,14 +82,17 @@ docker compose logs -f autorpg
 ### Automatic deployment from GitHub
 
 Every push to `master` runs the GitHub Actions workflow
-`.github/workflows/publish-image.yml`. It builds the app image and publishes
-`ghcr.io/hiddennekostudio/auto-rpg:latest`. The `compose_updater` service checks
-for a new image every `UPDATE_INTERVAL` seconds (default: `300`) and applies it
-with `docker compose pull` and `docker compose up`. This keeps the replacement
-container attached to the Compose project, so `docker compose ps` and
-`docker compose logs autorpg` continue to work after updates. Before the first
-push that includes this workflow, use `docker compose up -d --build`: Compose
-creates a local fallback image under the same tag.
+`.github/workflows/publish-image.yml`. It builds and publishes both the bot
+image (`ghcr.io/hiddennekostudio/auto-rpg:latest`) and the VPN monitor image
+(`ghcr.io/hiddennekostudio/auto-rpg-vpn-monitor:latest`). The `compose_updater`
+service checks for new images every `UPDATE_INTERVAL` seconds (default: `300`)
+and applies them with `docker compose pull` and `docker compose up`. It updates
+the bot, dashboard, Docker API proxy, and updater images; `vpn_monitor` is
+updated when `VPN_ENABLED` is set. Compose creates replacements under the same
+project, so `docker compose ps` and `docker compose logs` continue to track
+them. PostgreSQL and Hysteria use upstream images and are not built from this
+repository. Before the first push that includes this workflow, use
+`docker compose up -d --build` to create local fallback images.
 
 When migrating an existing server from Watchtower, sync the latest Compose
 files once. If the old bot container is no longer listed by Compose, remove that

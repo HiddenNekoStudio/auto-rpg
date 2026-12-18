@@ -24,8 +24,10 @@ header h1 span { color: #58a6ff; }
 /* Status bar */
 .status-bar {
   display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 24px;
+  align-items: flex-start;
   background: #0d1117; border-bottom: 1px solid #21262d;
 }
+#containers-blocks { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; min-width: 0; }
 .status-block {
   display: flex; align-items: center; gap: 8px;
   background: #161b22; border: 1px solid #30363d; border-radius: 6px;
@@ -45,10 +47,11 @@ header h1 span { color: #58a6ff; }
 
 /* Stats grid */
 .stats-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 12px; padding: 16px 24px;
 }
 .stat-card {
+  min-width: 0;
   background: #161b22; border: 1px solid #30363d; border-radius: 8px;
   padding: 14px 16px; text-align: center;
 }
@@ -273,6 +276,8 @@ header h1 span { color: #58a6ff; }
 </div>
 
 <section class="world-panel" id="world-panel">
+  <h3>🌐 World Raid Boss</h3>
+  <div id="raid-boss" class="world-content">—</div>
   <h3>🌍 World — Clan Bosses</h3>
   <div id="clan-bosses" class="world-content">—</div>
   <h3 style="margin-top:16px">⚔️ Arena Top 50</h3>
@@ -360,6 +365,9 @@ async function loadStats() {
     document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
   } catch (e) {
     console.error('Stats error:', e);
+    document.getElementById('last-update').textContent = 'Stats API error';
+    document.getElementById('stat-players').textContent = '!';
+    document.getElementById('stat-players').title = String(e.message || e);
   }
 }
 
@@ -398,7 +406,7 @@ function renderStatus(d) {
   const tickTxt = bot.last_tick_ago != null ? 'last tick ' + bot.last_tick_ago + 's ago' : 'no ticks yet';
   const upTxt = bot.uptime_seconds ? 'uptime ' + fmtDuration(bot.uptime_seconds) : '';
   const dbTxt = bot.db_connected ? 'DB ok' : 'DB down';
-  botDetail.textContent = [dbTxt, upTxt, tickTxt].filter(Boolean).join(' · ');
+  botDetail.textContent = [dbTxt, upTxt, tickTxt, bot.error].filter(Boolean).join(' · ');
 
   // Container blocks
   const blocks = document.getElementById('containers-blocks');
@@ -425,6 +433,25 @@ function renderStatus(d) {
 
 // Load world: clan bosses + arena top
 async function loadWorld() {
+  try {
+    const boss = await fetchJSON('/api/raid_boss');
+    const el = document.getElementById('raid-boss');
+    if (!boss || !boss.active) {
+      el.innerHTML = '<div style="color:#8b949e;font-size:12px">No active world raid boss</div>';
+    } else {
+      const hits = (boss.top_hits || []).map((hit, i) => `
+        <div class="world-row"><span class="wrank">#${i + 1}</span>
+          <span class="wname">${esc(hit.name)} <span style="color:#8b949e">Lv${hit.level}</span></span>
+          <span class="wval">${fmt(hit.damage)}</span></div>`).join('');
+      el.innerHTML = `<div class="world-card">
+        <div class="wtitle">${esc(boss.name)} <span style="color:#8b949e">Lv${boss.level}</span></div>
+        <div class="wsub">${fmt(boss.hp)} / ${fmt(boss.max_hp)} HP · ${boss.hp_pct}%</div>
+        <div class="wbar"><div style="width:${Math.max(0, Math.min(100, boss.hp_pct || 0))}%"></div></div>
+        ${boss.despawn_at ? `<div class="wsub">Ends ${fmtTime(boss.despawn_at)}</div>` : ''}
+      </div>${hits ? `<div class="world-card"><div class="wtitle">Top damage</div>${hits}</div>` : ''}`;
+    }
+  } catch (e) { console.error('Raid boss error:', e); }
+
   try {
     const cb = await fetchJSON('/api/clan_bosses');
     const el = document.getElementById('clan-bosses');
@@ -463,6 +490,7 @@ async function loadPlayers(search) {  try {
     renderPlayerList();
   } catch (e) {
     console.error('Players error:', e);
+    document.getElementById('player-list').innerHTML = `<div style="padding:20px;color:#f85149;font-size:13px">Could not load players: ${esc(e.message || e)}</div>`;
   }
 }
 
